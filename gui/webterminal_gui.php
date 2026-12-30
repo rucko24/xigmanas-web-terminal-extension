@@ -25,7 +25,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 	$reply = [];
 	if($_POST['maintenance'] === 'close'):
 		mwexec(escapeshellarg($script) . ' close');
-		$reply = ['open' => count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: [])];
+		$reply = ['open' => WebTerminal::running()];
 	elseif($_POST['maintenance'] === 'uninstall'):
 		$detach(isset($_POST['delete_folder']) ? 'remove --delete-folder' : 'remove');
 	elseif($_POST['maintenance'] === 'upgrade' || $_POST['maintenance'] === 'packages'):
@@ -35,6 +35,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 			@unlink($upgrade . '/package.tar.gz');
 			$detach($_POST['maintenance'] === 'upgrade' ? 'upgrade' : 'update');
 		endif;
+	elseif($_POST['maintenance'] === 'count'):
+		$reply = ['open' => WebTerminal::running()];
 	elseif($_POST['maintenance'] === 'versions'):
 		exec(escapeshellarg($script) . ' versions',$lines);
 		foreach($lines as $line):
@@ -110,7 +112,7 @@ $problems = [];
 exec(escapeshellarg($script) . ' check',$problems);
 $h = fn(string $text) : string => htmlspecialchars($text,ENT_QUOTES);
 $ttyd = (string)@readlink('/usr/local/bin/webterminal-ttyd');
-$open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
+$open = WebTerminal::running();
 ?>
 <table role="presentation" id="area_navigator"><tbody><tr><td class="tabnavtbl">
 	<ul id="tabnav">
@@ -300,6 +302,21 @@ $(function() {
 	versions();
 
 //	they are submit buttons to look like the others of XigmaNAS, but the form is not sent
+//	the number of open terminals follows what happens, only while somebody looks at it
+	var count = function() {
+		if($('#webterminal_tab_maintenance').prop('hidden') || document.hidden) {
+			return;
+		}
+		ask('count').then(function(reply) {
+			$('#webterminal_open').text(reply.open);
+		}).catch(function() {
+//			the web server may be restarting, the next time will tell
+		});
+	};
+	setInterval(count,3000);
+	$('[data-webterminal-tab]').on('click',count);
+	$(document).on('visibilitychange',count);
+
 	$('[data-webterminal-action]').on('click',function(event) {
 		event.preventDefault();
 		var action = $(this).attr('data-webterminal-action');

@@ -128,6 +128,14 @@ class WebTerminal {
 	}
 
 	/**
+	 *	@return int The open terminals, without those which are being closed.
+	 */
+	public static function running(): int {
+		clearstatcache();
+		return count(array_filter(glob(self::DIRECTORY . '/[0-9]*') ?: [],fn(string $directory) : bool => file_exists($directory . self::SOCKET_FILE) && !file_exists($directory . '/stop')));
+	}
+
+	/**
 	 *	@return string[] Names of the running jails.
 	 */
 	public static function jails(): array {

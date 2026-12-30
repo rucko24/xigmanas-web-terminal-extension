@@ -117,3 +117,8 @@ test('the page of the extension opens a new terminal when the last one is closed
 	expect($script)->toContain('again(closed);')
 		->and($script)->toContain('again(close());');
 });
+
+test('the number of open terminals is asked again while it is shown',function() use ($read) {
+	expect($read('gui/webterminal_gui.php'))->toContain('setInterval(count,3000);')
+		->and($read('gui/webterminal-lib.inc'))->toContain('public static function running(): int');
+});
