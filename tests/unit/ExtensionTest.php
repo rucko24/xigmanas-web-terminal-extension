@@ -158,3 +158,9 @@ test('every text of the pages is translated and the compiled catalogues are up t
 		endforeach;
 	endforeach;
 });
+
+test('Enter on the notice of ttyd connects again with a new token',function() use ($read) {
+	$script = $read('gui/ext/webterminal/js/webterminal.js');
+	expect($script)->toContain('if (event.key === "Enter" && disconnected(inner)) {')
+		->and($script)->toContain('ask({ action: "resume", id: tab.id }).then(function(terminal) {');
+});

@@ -924,6 +924,34 @@
 		translate();
 	};
 
+//	ttyd connects again with the token it had, which only works once: the server refuses it. Ask for a new one.
+	var reconnect = function(tab) {
+		if (tab.reconnecting) {
+			return;
+		}
+		tab.reconnecting = true;
+		ask({ action: "resume", id: tab.id }).then(function(terminal) {
+			tab.reconnecting = false;
+			if (!tab.gone) {
+				clearInterval(tab.watcher);
+				tab.ready = false;
+				connect(tab, terminal);
+			}
+		}, function(answer) {
+//			without an answer the notice stays, Enter tries again
+			tab.reconnecting = false;
+			if (!tab.gone && answer.status === 409) {
+				closeTab(tab);
+			}
+		});
+	};
+//	true while ttyd shows "Press Enter to Reconnect"
+	var disconnected = function(inner) {
+		return Array.prototype.some.call(inner.term.element.children, function(box) {
+			return box.childElementCount === 0 && box.textContent === text.reconnect;
+		});
+	};
+
 	var show = function(tab, terminal) {
 		var frame = document.createElement("iframe");
 		tab.frame = frame;
@@ -962,6 +990,13 @@
 				pending = false;
 				applyStyle();
 				reveal();
+				inner.addEventListener("keydown", function(event) {
+					if (event.key === "Enter" && disconnected(inner)) {
+						event.preventDefault();
+						event.stopPropagation();
+						reconnect(tab);
+					}
+				}, true);
 				inner.addEventListener("keydown", shortcut, true);
 				inner.addEventListener("keydown", function(event) {
 					if (event.ctrlKey && event.shiftKey && !event.altKey && event.code === "KeyF") {

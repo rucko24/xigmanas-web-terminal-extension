@@ -3,6 +3,7 @@
 ==========================
 Version    Description
 
+1.3.1......Fix Enter to reconnect: ttyd used a token which only works once, by rucko24.
 1.3.0......Translations to Spanish and French in locale-webterminal, also of the notices of ttyd (Press ⏎ to Reconnect), by rucko24.
 1.2.4......Fix Uninstall with "delete the folder" in an installation from GitHub, by rucko24.
 1.2.3......Refresh button in the Maintenance tab, the terminal takes the height of the window, by rucko24.

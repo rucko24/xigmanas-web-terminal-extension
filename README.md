@@ -1,6 +1,6 @@
 # Web Terminal extension for XigmaNAS
 
-Version 1.3.0. A terminal of the NAS, or of a running jail, in the browser: tabs, search, themes.
+Version 1.3.1. A terminal of the NAS, or of a running jail, in the browser: tabs, search, themes.
 
 ## Requirements
 
