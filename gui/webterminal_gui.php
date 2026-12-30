@@ -104,9 +104,10 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 	<meta name="webterminal-ext" content="<?=$h(WebTerminal::settings());?>">
 	<link href="<?=$asset('css/webterminal.css');?>" rel="stylesheet" type="text/css">
 	<style>
-		#webterminal_ext_bar .webterminal-panel { top: calc(100% + 0.6rem); right: 0; bottom: auto; max-height: 75vh; }
+		#webterminal_ext_bar .webterminal-panel { top: calc(100% + 0.6rem); right: 0; bottom: auto; max-height: 75vh; color: #383a42; }
+		#webterminal_ext_bar .webterminal-dark .webterminal-panel { color: #abb2bf; }
 		#webterminal_ext_box { display: flex; flex-direction: column; height: calc(100vh - 19rem); min-height: 20rem; }
-		#webterminal_ext_bar { flex: none; }
+		#webterminal_ext_bar { position: relative; z-index: 3; flex: none; }
 		#webterminal_ext_host { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 		#webterminal_ext_box.webterminal-ext-large { position: fixed; inset: 0; z-index: 1000; height: auto; background: #fafafa; }
 		#webterminal_ext_box:fullscreen { height: 100%; background: #fafafa; }

@@ -72,3 +72,9 @@ test('the menu, the script and the installer use the page which exists',function
 		->and($read('gui/ext/webterminal/js/webterminal.js'))->toContain('"/webterminal_gui.php"')
 		->and($read('webterminal-init'))->toContain('"${WWW}/webterminal_gui.php"');
 });
+
+test('the settings panel of the page opens under its bar and can be read',function() use ($read) {
+//	without them the panel opens below the window, with white letters
+	expect($read('gui/webterminal_gui.php'))->toContain('#webterminal_ext_bar { position: relative;')
+		->and($read('gui/webterminal_gui.php'))->toContain('max-height: 75vh; color: #383a42; }');
+});
