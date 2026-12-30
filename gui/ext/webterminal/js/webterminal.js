@@ -396,7 +396,13 @@
 		if (document.fullscreenElement) {
 			document.exitFullscreen();
 		} else if (document.documentElement.requestFullscreen) {
-			(place && !floating() ? host.parentElement : dock[0]).requestFullscreen().then(focusTerminal, function() { return; });
+			(place && !floating() ? host.parentElement : dock[0]).requestFullscreen().then(function() {
+//				in full screen Chrome and Edge can give Ctrl+W to the page instead of closing the tab
+				if (navigator.keyboard && navigator.keyboard.lock) {
+					navigator.keyboard.lock(["KeyW"]).catch(function() {});
+				}
+				focusTerminal();
+			}, function() { return; });
 		}
 	};
 	var leaveFullscreen = function() {
@@ -897,6 +903,8 @@
 		if (control && active) {
 			control = false;
 			event.preventDefault();
+//			runs only when the user stays: explain what happened
+			setTimeout(function() { window.alert(text.closetab); }, 300);
 		}
 	});
 
@@ -1199,6 +1207,9 @@
 	};
 
 	document.addEventListener("fullscreenchange", function() {
+		if (!document.fullscreenElement && navigator.keyboard && navigator.keyboard.unlock) {
+			navigator.keyboard.unlock();
+		}
 		var label = document.fullscreenElement ? text.leavefullscreen : text.fullscreen;
 		$(".webterminal-fullscreen").attr({ title: label, "aria-label": label });
 		if (floatButton) {

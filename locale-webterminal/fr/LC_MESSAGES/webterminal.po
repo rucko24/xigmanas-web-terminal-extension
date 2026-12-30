@@ -218,3 +218,6 @@ msgstr "Vous revoilà connecté"
 
 msgid "Connection Closed"
 msgstr "La connexion est coupée"
+
+msgid "Ctrl+W closes the tab of the browser, the terminal cannot get it. To delete a word press Alt+Backspace. In full screen, Chrome and Edge give Ctrl+W to the terminal."
+msgstr "Ctrl+W ferme l’onglet du navigateur : le terminal ne la reçoit pas. Pour effacer un mot, faites Alt+Retour arrière. En plein écran, Chrome et Edge la transmettent bien au terminal."

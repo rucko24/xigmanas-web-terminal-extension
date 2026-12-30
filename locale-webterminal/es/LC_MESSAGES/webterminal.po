@@ -218,3 +218,6 @@ msgstr "De nuevo en línea"
 
 msgid "Connection Closed"
 msgstr "Se ha perdido la conexión"
+
+msgid "Ctrl+W closes the tab of the browser, the terminal cannot get it. To delete a word press Alt+Backspace. In full screen, Chrome and Edge give Ctrl+W to the terminal."
+msgstr "Ctrl+W cierra la pestaña del navegador, así que no puede llegar a la terminal. Para borrar una palabra, usa Alt+Retroceso. A pantalla completa, Chrome y Edge sí se la pasan a la terminal."

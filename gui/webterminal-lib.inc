@@ -138,7 +138,8 @@ class WebTerminal {
 				'reconnect' => t('Press ⏎ to Reconnect'),
 				'reconnecting' => t('Reconnecting...'),
 				'reconnected' => t('Reconnected'),
-				'disconnected' => t('Connection Closed')
+				'disconnected' => t('Connection Closed'),
+				'closetab' => t('Ctrl+W closes the tab of the browser, the terminal cannot get it. To delete a word press Alt+Backspace. In full screen, Chrome and Edge give Ctrl+W to the terminal.')
 			]
 		],JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 	}
