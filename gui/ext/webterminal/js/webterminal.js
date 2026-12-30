@@ -952,6 +952,15 @@
 		});
 	};
 
+//	Enter reconnects also before a click in the terminal, as long as nothing else of the page has the focus
+	document.addEventListener("keydown", function(event) {
+		var inner = active && active.ready && active.frame && active.frame.contentWindow;
+		if (event.key === "Enter" && event.target === document.body && inner && inner.term && mode !== "minimized" && disconnected(inner)) {
+			event.preventDefault();
+			reconnect(active);
+		}
+	});
+
 	var show = function(tab, terminal) {
 		var frame = document.createElement("iframe");
 		tab.frame = frame;
