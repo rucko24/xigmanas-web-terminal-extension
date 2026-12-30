@@ -221,3 +221,12 @@ msgstr "La connexion est coupée"
 
 msgid "Ctrl+W closes the tab of the browser, the terminal cannot get it. To delete a word press Alt+Backspace. In full screen, Chrome and Edge give Ctrl+W to the terminal."
 msgstr "Ctrl+W ferme l’onglet du navigateur : le terminal ne la reçoit pas. Pour effacer un mot, faites Alt+Retour arrière. En plein écran, Chrome et Edge la transmettent bien au terminal."
+
+msgid "Terminals keep running when you close the page or log out: log in again to return to them."
+msgstr "Les terminaux continuent de tourner quand vous fermez la page ou votre session : reconnectez-vous pour les retrouver."
+
+msgid "A terminal which waits for a command is closed after 24 hours without use, a running command is never stopped."
+msgstr "Un terminal resté à l’invite est fermé après 24 heures d’inactivité ; une commande en cours n’est jamais interrompue."
+
+msgid "To end them, use Close all terminals. A restart of the server ends them too."
+msgstr "Pour y mettre fin, utilisez « Fermer tous les terminaux ». Un redémarrage du serveur les ferme aussi."

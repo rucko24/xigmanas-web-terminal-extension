@@ -59,8 +59,9 @@ function t(string $text): string {
  *	random secret, which is given to an administrator with a valid session. Each connection needs
  *	a token that can be used once.
  *	The shell runs in tmux: it goes on when the page is loaded again, and the browser connects to
- *	it again. The script webterminal-run ends the terminal when the user closes it or logs out,
- *	and when it has not been used for a long time.
+ *	it again. The terminal belongs to the user, not to the login: after logging in again the user gets it
+ *	back. The script webterminal-run disconnects the browsers when the user logs out, and ends the
+ *	terminal when the user closes it or when its shell has waited for a command for 24 hours.
  */
 class WebTerminal {
 	public const DIRECTORY = '/var/run/webterminal-ext';
@@ -169,9 +170,9 @@ class WebTerminal {
 		if($jail !== '' && !in_array($jail,self::jails(),true)):
 			return ['error' => 'jail'];
 		endif;
-		$session = self::session_file();
+		$owner = self::owner();
 		foreach(glob(self::DIRECTORY . '/[0-9]*') ?: [] as $directory):
-			if(self::belongs($directory,$session) && @file_get_contents($directory . self::JAIL_FILE) === $jail && !self::connected($directory)):
+			if(self::belongs($directory,$owner) && @file_get_contents($directory . self::JAIL_FILE) === $jail && !self::connected($directory)):
 				return self::connection($directory);
 			endif;
 		endforeach;
@@ -186,7 +187,7 @@ class WebTerminal {
 		endif;
 		$directory = self::DIRECTORY . '/' . $slot;
 		$secret = bin2hex(random_bytes(16));
-		foreach(['secret' => $secret,'jail' => $jail,'session' => $session] as $name => $value):
+		foreach(['secret' => $secret,'jail' => $jail,'owner' => $owner] as $name => $value):
 			file_put_contents($directory . '/' . $name,$value);
 		endforeach;
 		umask($old_umask);
@@ -204,16 +205,32 @@ class WebTerminal {
 	}
 
 	/**
-	 *	Connect again to a terminal of this session.
+	 *	Connect again to a terminal of this user.
 	 *	@param mixed $id
 	 *	@return array url and id, or error
 	 */
 	public static function resume(mixed $id): array {
 		$directory = self::directory($id);
-		if($directory === '' || !self::belongs($directory,self::session_file())):
+		if($directory === '' || !self::belongs($directory,self::owner())):
 			return ['error' => 'gone'];
 		endif;
 		return self::connection($directory);
+	}
+
+	/**
+	 *	The terminals of this user, also those of an earlier login.
+	 *	@return array[] id and jail of each one
+	 */
+	public static function mine(): array {
+		clearstatcache();
+		$owner = self::owner();
+		$terminals = [];
+		foreach(glob(self::DIRECTORY . '/[0-9]*') ?: [] as $directory):
+			if(self::belongs($directory,$owner)):
+				$terminals[] = ['id' => basename($directory) . '-' . file_get_contents($directory . '/secret'),'jail' => file_get_contents($directory . self::JAIL_FILE)];
+			endif;
+		endforeach;
+		return $terminals;
 	}
 
 	/**
@@ -225,6 +242,8 @@ class WebTerminal {
 		$token = bin2hex(random_bytes(16));
 		$old_umask = umask(0077);
 		file_put_contents($directory . self::TOKEN_FILE,$token);
+//		the login which shows the terminal, webterminal-run disconnects when it ends
+		file_put_contents($directory . '/session',self::session_file());
 		umask($old_umask);
 		return [
 			'id' => $slot . '-' . $secret,
@@ -238,8 +257,12 @@ class WebTerminal {
 		return sprintf('%s/sess_%s',rtrim(preg_replace('/^.*;/','',session_save_path()) ?: sys_get_temp_dir(),'/'),session_id());
 	}
 
-	private static function belongs(string $directory,string $session): bool {
-		return @file_get_contents($directory . '/session') === $session && file_exists($directory . self::SOCKET_FILE) && !file_exists($directory . '/stop');
+	private static function owner(): string {
+		return (string)session::get_user_name();
+	}
+
+	private static function belongs(string $directory,string $owner): bool {
+		return $owner !== '' && @file_get_contents($directory . '/owner') === $owner && file_exists($directory . self::SOCKET_FILE) && !file_exists($directory . '/stop');
 	}
 
 	/**
@@ -284,7 +307,7 @@ class WebTerminal {
 	 */
 	public static function write(mixed $id,string $text): bool {
 		$directory = self::directory($id);
-		if($directory === '' || !self::belongs($directory,self::session_file()) || file_get_contents($directory . self::JAIL_FILE) !== '' || preg_match('/[[:cntrl:]]/',$text) === 1):
+		if($directory === '' || !self::belongs($directory,self::owner()) || file_get_contents($directory . self::JAIL_FILE) !== '' || preg_match('/[[:cntrl:]]/',$text) === 1):
 			return false;
 		endif;
 		$tmux = self::KEEPER . ' -S ' . escapeshellarg($directory . self::TMUX_FILE);

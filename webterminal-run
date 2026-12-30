@@ -15,7 +15,7 @@ _self=$(realpath "$0")
 _tmux=/usr/local/bin/webterminal-tmux
 # seconds without connection, seconds without any input or output
 _timeout_connect=30
-_timeout_idle=3600
+_timeout_idle=86400
 
 webterminal_shell()
 {
@@ -64,7 +64,6 @@ webterminal_run()
 {
 	umask 077
 	echo $$ > "${_dir}/pid"
-	_session=$(cat "${_dir}/session")
 	# the shell lives in tmux, which nobody notices: no status line and no keys of its own
 	cat > "${_dir}/tmux.conf" <<- 'EOF'
 		set -g default-terminal tmux-256color
@@ -98,8 +97,8 @@ webterminal_run()
 	while kill -0 ${_ttyd} 2> /dev/null; do
 		sleep 1
 		_seconds=$((_seconds + 1))
-		# closed by the page, or the user has logged out
-		if [ -e "${_dir}/stop" ] || [ ! -e "${_session}" ]; then
+		# closed by the page
+		if [ -e "${_dir}/stop" ]; then
 			break
 		fi
 		if ! webterminal_tmux has-session 2> /dev/null; then
@@ -110,6 +109,13 @@ webterminal_run()
 			continue
 		fi
 		_started=yes
+		# logged out: the shell goes on, but no page may go on showing it
+		_session=$(cat "${_dir}/session" 2> /dev/null)
+		if [ -n "${_session}" ] && [ ! -e "${_session}" ]; then
+			for _client in $(webterminal_tmux list-clients -F '#{client_name}' 2> /dev/null); do
+				webterminal_tmux detach-client -t "${_client}" 2> /dev/null
+			done
+		fi
 		[ $((_seconds % 60)) -eq 0 ] || continue
 		# last input or output
 		_last=$(webterminal_tmux list-windows -F '#{session_activity} #{window_activity}' 2> /dev/null | tr ' ' '\n' | sort -n | tail -n 1)

@@ -82,6 +82,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 		case 'open':
 			$answer = WebTerminal::open(is_string($jail) ? $jail : '');
 			break;
+		case 'list':
+			$answer = ['terminals' => WebTerminal::mine()];
+			break;
 		case 'resume':
 			$answer = WebTerminal::resume($_POST['id'] ?? null);
 			break;
@@ -214,6 +217,11 @@ $messages = [
 			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
 			<thead><?php html_titleline2(t('Uninstall'),2);?></thead>
 			<tbody>
+				<tr><td class="celltag"><?=$h(t('Open terminals'));?></td><td class="celldata">
+					<?=$h(t('Terminals keep running when you close the page or log out: log in again to return to them.'));?>
+					<?=$h(t('A terminal which waits for a command is closed after 24 hours without use, a running command is never stopped.'));?>
+					<?=$h(t('To end them, use Close all terminals. A restart of the server ends them too.'));?>
+				</td></tr>
 				<tr><td class="celltag"><?=$h(t('Uninstall'));?></td><td class="celldata">
 					<?=$h(t('Closes the terminals, removes the menu, the floating window, the start task and the line of the web server, and restarts the web server.'));?><br>
 					<label><input type="checkbox" name="delete_folder" value="yes"> <?=$h(t('Also delete the folder of the extension'));?></label>

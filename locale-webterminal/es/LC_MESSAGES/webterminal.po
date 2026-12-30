@@ -221,3 +221,12 @@ msgstr "Se ha perdido la conexión"
 
 msgid "Ctrl+W closes the tab of the browser, the terminal cannot get it. To delete a word press Alt+Backspace. In full screen, Chrome and Edge give Ctrl+W to the terminal."
 msgstr "Ctrl+W cierra la pestaña del navegador, así que no puede llegar a la terminal. Para borrar una palabra, usa Alt+Retroceso. A pantalla completa, Chrome y Edge sí se la pasan a la terminal."
+
+msgid "Terminals keep running when you close the page or log out: log in again to return to them."
+msgstr "Las terminales siguen funcionando aunque cierres la página o la sesión: vuelve a entrar y las recuperas."
+
+msgid "A terminal which waits for a command is closed after 24 hours without use, a running command is never stopped."
+msgstr "Una terminal que solo espera órdenes se cierra tras 24 horas sin uso; un comando en marcha nunca se interrumpe."
+
+msgid "To end them, use Close all terminals. A restart of the server ends them too."
+msgstr "Para terminarlas, usa «Cerrar todas las terminales». Al reiniciar el servidor también se cierran."

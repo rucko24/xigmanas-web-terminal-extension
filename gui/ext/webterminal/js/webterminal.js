@@ -906,6 +906,11 @@
 	watchControl(window);
 //	drawn in the page, a browser may not show a dialog of its own right after the question
 	var explainClose = function() {
+//		once is enough, the question of the browser comes each time
+		if (remember("webterminal-ext.closetab") === "yes") {
+			return;
+		}
+		remember("webterminal-ext.closetab", "yes");
 		$("#webterminal_ext_closetab").remove();
 		var box = $('<div id="webterminal_ext_closetab" role="alert">').css({ position: "fixed", top: "1rem", left: "50%", transform: "translateX(-50%)", zIndex: 100000, maxWidth: "34rem", padding: "0.8rem 2.6rem 0.8rem 1rem", background: "#fff3cd", color: "#664d03", border: "1px solid #ffe69c", borderRadius: "8px", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.3)" }).text(text.closetab);
 		$('<button type="button">').attr({ title: text.close, "aria-label": text.close }).css({ position: "absolute", top: "0.4rem", right: "0.4rem", border: 0, background: "none", color: "inherit", cursor: "pointer", fontSize: "1.2rem" }).text("\u00d7").on("click", function() {
@@ -1149,6 +1154,34 @@
 		});
 	};
 
+//	a new tab of the browser, or a new login: show the terminals which go on on the server
+	var join = function(jail, number) {
+		pending = true;
+		ask({ action: "list" }).then(function(answer) {
+			if (number !== request) {
+				return;
+			}
+			pending = false;
+			var list = Object.keys(answer.terminals || {}).map(function(key, index) {
+				return { id: answer.terminals[key].id, jail: answer.terminals[key].jail, number: index + 1 };
+			});
+			var wanted = list.map(function(entry) { return entry.jail; }).indexOf(jail);
+			if (list.length === 0) {
+				start(jail, number);
+				return;
+			}
+			resume({ tabs: list, active: Math.max(0, wanted) }, function(number) { start(jail, number); });
+			if (jail && wanted < 0) {
+				start(jail, number);
+			}
+		}, function() {
+			if (number === request) {
+				pending = false;
+				start(jail, number);
+			}
+		});
+	};
+
 	var open = function(options) {
 		var jail = options && options.jail ? String(options.jail) : "";
 		var find = function() { return tabs.filter(function(tab) { return tab.jail === jail; })[0]; };
@@ -1159,7 +1192,7 @@
 			leave();
 			build("normal");
 			if (saved.tabs.length === 0) {
-				start(jail, request);
+				join(jail, request);
 				return;
 			}
 			resume(saved, function(number) { start(jail, number); });
