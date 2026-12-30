@@ -888,22 +888,33 @@
 		}
 	};
 
-//	Ctrl+W deletes a word in a shell, but the browser closes the tab and does not tell the page. It can only ask before.
-//	The page may not see the Ctrl key, so it asks whenever the tab closes while the terminal has the focus. A click elsewhere in the page takes the focus, the links work as always.
-	var control = false;
-	var reloading = false;
-	var watchControl = function(inner) {
-		inner.addEventListener("keydown", function(event) {
-//			the page gets the keys to load it again, the terminal goes on then
-			control = event.ctrlKey && !/^(KeyR|F5)$/.test(event.code);
-			reloading = event.code === "F5" || (event.ctrlKey && event.code === "KeyR");
-		}, true);
-		["keyup", "blur"].forEach(function(name) {
-			inner.addEventListener(name, function(event) { control = name === "keyup" && event.ctrlKey; }, true);
-		});
+//	Ctrl+W deletes a word in a shell, but the browser closes the tab and does not tell the page. It can only ask before,
+//	so it asks while the terminal is open. Not when the user follows a link, sends a form or loads the page again.
+	var leaving = false;
+	var expectLeave = function() {
+		leaving = true;
+//		the page stayed, for example a download
+		setTimeout(function() { leaving = false; }, 3000);
 	};
-//	also while the focus is on the page around the terminal
-	watchControl(window);
+	var watchReload = function(inner) {
+		inner.addEventListener("keydown", function(event) {
+			if (event.code === "F5" || (event.ctrlKey && event.code === "KeyR")) {
+				expectLeave();
+			}
+		}, true);
+	};
+	watchReload(window);
+	window.addEventListener("click", function(event) {
+		var link = event.target.closest && event.target.closest("a[href]");
+		if (link && !event.defaultPrevented && link.target !== "_blank" && !/^(#|javascript:)/i.test(link.getAttribute("href"))) {
+			expectLeave();
+		}
+	});
+	window.addEventListener("submit", function(event) {
+		if (!event.defaultPrevented) {
+			expectLeave();
+		}
+	});
 //	drawn in the page, a browser may not show a dialog of its own right after the question
 	var explainClose = function() {
 //		once is enough, the question of the browser comes each time
@@ -920,9 +931,7 @@
 		$(document.fullscreenElement || document.body).append(box);
 	};
 	window.addEventListener("beforeunload", function(event) {
-		var typing = active && active.ready && document.activeElement === active.frame && !reloading;
-		if (active && mode !== "minimized" && (typing || control)) {
-			control = false;
+		if (!leaving && active && active.ready && mode !== "minimized") {
 			event.preventDefault();
 //			it shows once the question of the browser is closed, if the user stays
 			explainClose();
@@ -1043,7 +1052,7 @@
 						showSearch(true);
 					}
 				}, true);
-				watchControl(inner);
+				watchReload(inner);
 				inner.addEventListener("pointerdown", function() { showPanel(false); }, true);
 //				a file dropped here must not replace the terminal, the page may take it
 				["dragenter", "dragover", "drop"].forEach(function(name) {
@@ -1290,6 +1299,8 @@
 	window.webterminalExt = {
 		open: open,
 		write: write,
+//		before a page loads itself again
+		leaving: expectLeave,
 		close: close,
 		minimize: function() {
 			if (dock) {

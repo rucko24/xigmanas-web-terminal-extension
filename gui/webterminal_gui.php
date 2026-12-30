@@ -281,6 +281,16 @@ $(function() {
 	show(window.location.hash === '#maintenance' ? 'maintenance' : 'terminal');
 
 //	the buttons of the maintenance tab work without loading the page again
+	var go = function(target) {
+		if(window.webterminalExt) {
+			window.webterminalExt.leaving();
+		}
+		if(target) {
+			window.location.href = target;
+		} else {
+			window.location.reload();
+		}
+	};
 	var progress = $('#webterminal_progress');
 	var say = function(text) {
 		progress.text(text).prop('hidden',false);
@@ -313,7 +323,7 @@ $(function() {
 				var size = status.bytes > 0 ? ' (' + Math.ceil(status.bytes / 1024) + ' KB)' : '';
 				say((status.log || texts['Starting...']).replace('Downloading...','Downloading...' + size));
 				if(status.state === 'done') {
-					setTimeout(function() { window.location.reload(); },4000);
+					setTimeout(function() { go(); },4000);
 				} else if(status.state === 'current' || status.state === 'error') {
 					busy(false);
 				} else if(misses < 120) {
@@ -420,7 +430,7 @@ $(function() {
 				busy(false);
 			} else {
 				say(texts['Web Terminal is being removed, the web server restarts. In a few seconds the start page opens.']);
-				setTimeout(function() { window.location.href = 'index.php'; },20000);
+				setTimeout(function() { go('index.php'); },20000);
 			}
 		}).catch(failed);
 	});
