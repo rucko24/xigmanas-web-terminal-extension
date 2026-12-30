@@ -575,12 +575,23 @@
 		drawTabs();
 		keep();
 	};
+//	a page with a place for the terminal is never left empty: a new one starts when the server has closed the old
+	var again = function(closed) {
+		if (place && !floating()) {
+			closed.always(function() {
+				if (!dock) {
+					open();
+				}
+			});
+		}
+	};
 //	closes one terminal, the last one takes the dock with it
 	var closeTab = function(tab) {
-		ask({ action: "close", id: tab.id });
+		var closed = ask({ action: "close", id: tab.id });
 		remove(tab);
 		if (tabs.length === 0) {
 			close();
+			again(closed);
 		}
 	};
 	var buildBar = function() {
@@ -625,7 +636,7 @@
 				if (host && host.hidden && !floating()) {
 					open();
 				} else if (tabs.length === 0 || window.confirm(text.confirm)) {
-					close();
+					again(close());
 				}
 			})
 		).on("click", function(event) {
@@ -765,7 +776,7 @@
 		var ids = (tabs.length > 0 ? tabs : kept().tabs).map(function(tab) { return tab.id; });
 		leave();
 		keep();
-		ids.forEach(function(id) { ask({ action: "close", id: id }); });
+		var closed = $.when.apply($, ids.map(function(id) { return ask({ action: "close", id: id }); }));
 		leaveFullscreen();
 		if (place && large) {
 			enlarge();
@@ -774,6 +785,7 @@
 			mode = "minimized";
 			$(host).trigger("webterminal:mode", [mode]);
 		}
+		return closed;
 	};
 
 	var applyStyle = function() {

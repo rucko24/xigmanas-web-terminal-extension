@@ -111,3 +111,9 @@ test('the buttons of the maintenance tab have the look of XigmaNAS',function() u
 		->and(substr_count($page,'<button type="submit" class="formbtn" data-webterminal-action='))->toBe(4)
 		->and($page)->toContain('event.preventDefault();');
 });
+
+test('the page of the extension opens a new terminal when the last one is closed',function() use ($read) {
+	$script = $read('gui/ext/webterminal/js/webterminal.js');
+	expect($script)->toContain('again(closed);')
+		->and($script)->toContain('again(close());');
+});
