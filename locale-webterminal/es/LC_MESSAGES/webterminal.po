@@ -263,3 +263,9 @@ msgstr "Programas"
 
 msgid "Terminals"
 msgstr "Terminales"
+
+msgid "%s, version %s is available: use Update"
+msgstr "%s, la versión %s está disponible: pulsa «Buscar actualización»"
+
+msgid "%s, could not ask GitHub for the newest one"
+msgstr "%s, no se pudo consultar a GitHub cuál es la última"

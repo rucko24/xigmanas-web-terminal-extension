@@ -3,6 +3,7 @@
 ==========================
 Version    Description
 
+1.3.3......The Maintenance tab and its Refresh button tell if there is a newer version of the extension, by rucko24.
 1.3.2......Ctrl+W: explain it after the browser has asked, give it to the terminal in full screen. Enter reconnects also before a click in the terminal. The same terminal can be shown in several tabs, a running command is not closed as idle. Terminals survive the logout and are closed after 15 minutes at the prompt, changeable in Maintenance, by rucko24.
 1.3.1......Fix Enter to reconnect: ttyd used a token which only works once, by rucko24.
 1.3.0......Translations to Spanish and French in locale-webterminal, also of the notices of ttyd (Press ⏎ to Reconnect), by rucko24.

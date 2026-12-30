@@ -19,6 +19,7 @@ PACKAGES="ttyd libwebsockets json-c libuv tmux libevent"
 
 # where the newest version is, and where an update tells how far it is
 URL="https://github.com/rucko24/xigmanas-webterminal/archive/refs/heads/main.tar.gz"
+VERSION_URL="https://raw.githubusercontent.com/rucko24/xigmanas-webterminal/main/version"
 UPGRADE="${ROOT}/var/run/webterminal-ext-upgrade"
 
 die() { echo "webterminal-init: $*" >&2; exit 1; }
@@ -171,6 +172,17 @@ close_terminals() {
 		[ -d "${_terminal}" ] && : > "${_terminal}/stop"
 	done
 	sleep 2
+}
+
+# The line of the extension, as those of versions(): the newest one is never older than this one.
+extension_version() {
+	_used=$(cat "${DIR}/version")
+	_offered=$(fetch -q -T 5 -o - "${VERSION_URL}" 2> /dev/null | head -n 1)
+	case "${_offered}" in
+		''|*[!0-9.]*) _offered="-" ;;
+		*) [ "$(printf '%s\n%s\n' "${_used}" "${_offered}" | sort -V | tail -n 1)" != "${_used}" ] || _offered="${_used}" ;;
+	esac
+	echo "extension github ${_used} ${_offered}"
 }
 
 # One line for ttyd and tmux: name, where it comes from, version in use, version which FreeBSD offers
@@ -359,7 +371,7 @@ case "$1" in
 		;;
 	close) close_terminals ;;
 	upgrade) upgrade ;;
-	versions) versions ;;
+	versions) extension_version; versions ;;
 	refresh) copy_translations; link_files; floating_on; settings add ;;
 	check) check ;;
 	conf) lighttpd_conf ;;

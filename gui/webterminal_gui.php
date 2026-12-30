@@ -141,6 +141,8 @@ $messages = [
 	'%s, comes with XigmaNAS and is updated with it',
 	'%s, could not ask FreeBSD for the newest one',
 	'%s, up to date',
+	'%s, version %s is available: use Update',
+	'%s, could not ask GitHub for the newest one',
 	'%s, FreeBSD offers %s: use Update packages',
 	'All is well',
 	'Checking...',
@@ -211,7 +213,7 @@ $messages = [
 			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
 			<thead><?php html_titleline2('Web Terminal',2);?></thead>
 			<tbody>
-				<tr><td class="celltag"><?=$h(t('Version'));?></td><td class="celldata"><?=$h($version);?></td></tr>
+				<tr><td class="celltag"><?=$h(t('Version'));?></td><td class="celldata"><span data-webterminal-version="extension"><?=$h($version);?></span></td></tr>
 				<tr><td class="celltag"><?=$h(t('Folder'));?></td><td class="celldata"><?=$h(dirname(__DIR__));?></td></tr>
 				<tr><td class="celltag"><?=$h(t('Status'));?></td><td class="celldata" id="webterminal_status"><?=$h($problems === [] ? t('All is well') : implode(' ',$problems));?></td></tr>
 				<?php html_separator();?>
@@ -368,6 +370,12 @@ $(function() {
 			return texts['Unknown'];
 		}
 		var text = version.used;
+		if(version.from === 'github') {
+			if(version.offered === '-') {
+				return texts['%s, could not ask GitHub for the newest one'].replace('%s',text);
+			}
+			return version.offered === text ? texts['%s, up to date'].replace('%s',text) : texts['%s, version %s is available: use Update'].replace('%s',text).replace('%s',version.offered);
+		}
 		if(version.from === 'system') {
 			return texts['%s, comes with XigmaNAS and is updated with it'].replace('%s',text);
 		}
