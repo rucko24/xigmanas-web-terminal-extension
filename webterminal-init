@@ -3,7 +3,7 @@
 # Web Terminal extension for XigmaNAS. Everything which has to survive a reboot stays
 # in the folder of this script, /usr/local is rebuilt by "boot" (embedded systems).
 #
-# webterminal-init install | boot | update | remove [--delete-folder] | close | check | conf | guard
+# webterminal-init install | boot | update | remove [--delete-folder] | close | upgrade | check | conf | guard
 
 DIR=$(cd "$(dirname "$(realpath "$0")")" && pwd)
 ROOT=${WT_ROOT:-}
@@ -16,6 +16,10 @@ RUN=${ROOT}/var/run/webterminal-ext
 SLOTS=16
 # ttyd, tmux and the libraries they need
 PACKAGES="ttyd libwebsockets json-c libuv tmux libevent"
+
+# where the newest version is, and where an update tells how far it is
+URL="https://github.com/rucko24/xigmanas-webterminal/archive/refs/heads/main.tar.gz"
+UPGRADE="${ROOT}/var/run/webterminal-ext-upgrade"
 
 die() { echo "webterminal-init: $*" >&2; exit 1; }
 
@@ -39,7 +43,8 @@ lighttpd_conf() {
 }
 
 fetch_packages() {
-	rm -rf "${DIR}/download" "${DIST}.new"
+	# packages of an interrupted installation are kept, pkg only downloads the missing ones
+	rm -rf "${DIST}.new"
 	mkdir -p "${DIR}/download" "${DIST}.new" || die "cannot write in ${DIR}"
 	# one argument for each package
 	# shellcheck disable=SC2086
@@ -166,6 +171,66 @@ close_terminals() {
 	sleep 2
 }
 
+step() {
+	echo "$1" >> "${UPGRADE}/log"
+}
+
+failed() {
+	step "$1"
+	echo error > "${UPGRADE}/state"
+	logger -t webterminal "update failed: $1"
+	return 1
+}
+
+# Replaces the files of the extension with the newest ones. The WebGUI follows it in ${UPGRADE}.
+upgrade() {
+	mkdir -p "${UPGRADE}" || return 1
+	: > "${UPGRADE}/log"
+	echo running > "${UPGRADE}/state"
+	[ ! -e "${DIR}/.git" ] || { failed "This folder is a git repository, update it with git."; return 1; }
+	rm -rf "${UPGRADE}/new" "${UPGRADE}/package.tar.gz"
+	mkdir "${UPGRADE}/new" || { failed "Cannot write in ${UPGRADE}."; return 1; }
+	step "Downloading..."
+	fetch -q -T 30 -o "${UPGRADE}/package.tar.gz" "${URL}" || { failed "The download failed, try again."; return 1; }
+	tar -xzf "${UPGRADE}/package.tar.gz" -C "${UPGRADE}/new" --strip-components 1 || { failed "The download is damaged, try again."; return 1; }
+	step "Checking..."
+	for _file in version webterminal-init webterminal-run postinit.php gui/webterminal_gui.php; do
+		[ -s "${UPGRADE}/new/${_file}" ] || { failed "The download has no ${_file}."; return 1; }
+	done
+	for _file in webterminal-init webterminal-run; do
+		sh -n "${UPGRADE}/new/${_file}" || { failed "The new scripts have errors."; return 1; }
+	done
+	for _file in "${UPGRADE}/new/postinit.php" "${UPGRADE}"/new/gui/*.php "${UPGRADE}"/new/gui/*.inc; do
+		php -l "${_file}" > /dev/null 2>&1 || { failed "The new pages have errors."; return 1; }
+	done
+	_old=$(cat "${DIR}/version")
+	_new=$(cat "${UPGRADE}/new/version")
+	# never go back to an older version
+	if [ "${_new}" = "${_old}" ] || [ "$(printf '%s\n%s\n' "${_old}" "${_new}" | sort -V | tail -n 1)" = "${_old}" ]; then
+		step "Version ${_old} is the newest one."
+		echo current > "${UPGRADE}/state"
+		return 0
+	fi
+	step "Installing ${_new}..."
+	_conf=$(sh "${DIR}/webterminal-init" conf)
+	rm -rf "${DIR}/gui"
+	cp -R "${UPGRADE}/new/gui" "${DIR}/gui" || { failed "Cannot copy the new files, run the install command of the README."; return 1; }
+	# a new file each time: this script is running
+	for _file in CHANGELOG LICENSE README.md version postinit.php webterminal-run webterminal-init; do
+		cp -p "${UPGRADE}/new/${_file}" "${DIR}/${_file}.new" && mv "${DIR}/${_file}.new" "${DIR}/${_file}"
+	done
+	sh "${DIR}/webterminal-init" refresh >> "${UPGRADE}/log" 2>&1 || { failed "The new version could not be set up."; return 1; }
+	rm -rf "${UPGRADE}/new" "${UPGRADE}/package.tar.gz"
+	step "Updated to ${_new}."
+	echo "done" > "${UPGRADE}/state"
+	logger -t webterminal "updated from ${_old} to ${_new}"
+	# the web server only has to be restarted when its part of the configuration has changed
+	if [ "$(sh "${DIR}/webterminal-init" conf)" != "${_conf}" ]; then
+		step "Restarting the web server of the WebGUI..."
+		service lighttpd restart
+	fi
+}
+
 # Deletes the folder of the extension, but only if it has nothing else in it.
 delete_folder() {
 	for _entry in "${DIR}"/* "${DIR}"/.[!.]*; do
@@ -220,8 +285,10 @@ case "$1" in
 		fi
 		;;
 	close) close_terminals ;;
+	upgrade) upgrade ;;
+	refresh) link_files; floating_on; settings add ;;
 	check) check ;;
 	conf) lighttpd_conf ;;
 	guard) guard ;;
-	*) die "usage: webterminal-init install|boot|update|remove [--delete-folder]|close|check|conf|guard" ;;
+	*) die "usage: webterminal-init install|boot|update|remove [--delete-folder]|close|upgrade|check|conf|guard" ;;
 esac

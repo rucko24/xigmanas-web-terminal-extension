@@ -7,28 +7,48 @@ use common\session;
 use webterminal_ext\WebTerminal;
 
 $script = dirname(__DIR__) . '/webterminal-init';
-$removed = false;
-//	the buttons of the maintenance tab, auth.inc checks the request
+//	the folder where "webterminal-init upgrade" tells how far it is
+$upgrade = '/var/run/webterminal-ext-upgrade';
+//	the buttons of the maintenance tab ask with fetch, auth.inc checks the request
 if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
+	header('Content-Type: application/json');
+	header('Cache-Control: no-store');
 	if(!session::is_admin()):
 		http_response_code(403);
 		exit;
 	endif;
+//	run it on its own, after the answer has been sent: it can restart this web server
+	$detach = function(string $arguments) use ($script) : void {
+		$command = sprintf('sleep 1; /bin/sh %s %s',escapeshellarg($script),$arguments);
+		exec(sprintf('/usr/sbin/daemon -f /bin/sh -c %s < /dev/null > /dev/null 2>&1',escapeshellarg($command)));
+	};
+	$reply = [];
 	if($_POST['maintenance'] === 'close'):
 		mwexec(escapeshellarg($script) . ' close');
-		header('Location: webterminal_gui.php#maintenance');
-		exit;
+		$reply = ['open' => count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: [])];
 	elseif($_POST['maintenance'] === 'uninstall'):
-		$delete = isset($_POST['delete_folder']) ? ' --delete-folder' : '';
-//		it restarts this web server: run it on its own, after this page has been sent
-		$command = sprintf('sleep 3; /bin/sh %s remove%s',escapeshellarg($script),$delete);
-		exec(sprintf('/usr/sbin/daemon -f /bin/sh -c %s < /dev/null > /dev/null 2>&1',escapeshellarg($command)));
-		$removed = true;
+		$detach(isset($_POST['delete_folder']) ? 'remove --delete-folder' : 'remove');
+	elseif($_POST['maintenance'] === 'upgrade'):
+		if(trim((string)@file_get_contents($upgrade . '/state')) !== 'running' || time() - (int)@filemtime($upgrade . '/log') > 120):
+			@unlink($upgrade . '/state');
+			@unlink($upgrade . '/log');
+			@unlink($upgrade . '/package.tar.gz');
+			$detach('upgrade');
+		endif;
+	elseif($_POST['maintenance'] === 'status'):
+		clearstatcache();
+		$reply = [
+			'state' => trim((string)@file_get_contents($upgrade . '/state')),
+			'log' => (string)@file_get_contents($upgrade . '/log'),
+			'bytes' => (int)@filesize($upgrade . '/package.tar.gz')
+		];
 	endif;
+	echo json_encode($reply,JSON_INVALID_UTF8_SUBSTITUTE);
+	exit;
 endif;
 
 //	POST requests open and close the terminals for webterminal.js, auth.inc checks them
-if($_SERVER['REQUEST_METHOD'] === 'POST' && !$removed):
+if($_SERVER['REQUEST_METHOD'] === 'POST'):
 	header('Content-Type: application/json');
 	header('Cache-Control: no-store');
 	if(!WebTerminal::available()):
@@ -71,16 +91,6 @@ $version = trim((string)@file_get_contents(dirname(__DIR__) . '/version'));
 $asset = fn(string $file) : string => '/ext/webterminal/' . $file . '?v=' . (int)@filemtime(__DIR__ . '/ext/webterminal/' . $file);
 $pgtitle = [gettext('Extensions'),'Web Terminal'];
 include_once 'fbegin.inc';
-if($removed):
-?>
-<table role="presentation" id="area_data"><tbody><tr><td id="area_data_frame">
-	<p>Web Terminal is being removed, the web server restarts. In a few seconds the start page opens.</p>
-</td></tr></tbody></table>
-<script>setTimeout(function() { window.location.href = 'index.php'; },20000);</script>
-<?php
-	include_once 'fend.inc';
-	exit;
-endif;
 $problems = [];
 exec(escapeshellarg($script) . ' check',$problems);
 $h = fn(string $text) : string => htmlspecialchars($text,ENT_QUOTES);
@@ -138,8 +148,11 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 				<tr><td class="celltag">Folder</td><td class="celldata"><?=$h(dirname(__DIR__));?></td></tr>
 				<tr><td class="celltag">Status</td><td class="celldata"><?=$problems === [] ? 'All is well' : $h(implode(' ',$problems));?></td></tr>
 				<tr><td class="celltag">ttyd</td><td class="celldata"><?=$h($ttyd === '' ? '-' : $ttyd);?></td></tr>
-				<tr><td class="celltag">Open terminals</td><td class="celldata"><?=$open;?></td></tr>
-				<tr><td class="celltag">Update</td><td class="celldata">Run the install command of the <a href="https://github.com/rucko24/xigmanas-webterminal#install" target="_blank" rel="noopener noreferrer">README</a> again.</td></tr>
+				<tr><td class="celltag">Open terminals</td><td class="celldata" id="webterminal_open"><?=$open;?></td></tr>
+				<tr><td class="celltag">Update</td><td class="celldata">
+					Gets the newest version from GitHub. The open terminals stay open.
+					<pre id="webterminal_progress" hidden="hidden"></pre>
+				</td></tr>
 			</tbody>
 		</table>
 		<table role="presentation" class="area_data_settings">
@@ -153,8 +166,9 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 			</tbody>
 		</table>
 		<div id="submit">
-			<button type="submit" class="formbtn" name="maintenance" value="close">Close all terminals</button>
-			<button type="submit" class="formbtn" name="maintenance" value="uninstall" onclick="return confirm('Uninstall Web Terminal?');">Uninstall</button>
+			<button type="button" class="formbtn" data-webterminal-action="upgrade">Update</button>
+			<button type="button" class="formbtn" data-webterminal-action="close">Close all terminals</button>
+			<button type="button" class="formbtn" data-webterminal-action="uninstall">Uninstall</button>
 		</div>
 <?php include_once 'formend.inc';?>
 	</form>
@@ -177,6 +191,72 @@ $(function() {
 		show($(this).attr('data-webterminal-tab'));
 	});
 	show(window.location.hash === '#maintenance' ? 'maintenance' : 'terminal');
+
+//	the buttons of the maintenance tab work without loading the page again
+	var progress = $('#webterminal_progress');
+	var say = function(text) {
+		progress.text(text).prop('hidden',false);
+	};
+	var ask = function(action) {
+		var data = new FormData(document.getElementById('iform'));
+		data.set('maintenance',action);
+		return fetch('webterminal_gui.php',{ method: 'POST',body: data,credentials: 'same-origin' }).then(function(response) {
+			if(!response.ok) {
+				throw new Error(response.status);
+			}
+			return response.json();
+		});
+	};
+	var busy = function(on) {
+		$('[data-webterminal-action]').prop('disabled',on);
+	};
+	var failed = function() {
+		busy(false);
+		say('No answer from the server, load the page again.');
+	};
+//	the web server may restart during an update: try again for a while
+	var follow = function(misses) {
+		setTimeout(function() {
+			ask('status').then(function(status) {
+				var size = status.bytes > 0 ? ' (' + Math.ceil(status.bytes / 1024) + ' KB)' : '';
+				say((status.log || 'Starting...').replace('Downloading...','Downloading...' + size));
+				if(status.state === 'done') {
+					setTimeout(function() { window.location.reload(); },4000);
+				} else if(status.state === 'current' || status.state === 'error') {
+					busy(false);
+				} else if(misses < 120) {
+					follow(misses + 1);
+				} else {
+					failed();
+				}
+			}).catch(function() {
+				if(misses < 120) {
+					follow(misses + 1);
+				} else {
+					failed();
+				}
+			});
+		},1000);
+	};
+	$('[data-webterminal-action]').on('click',function() {
+		var action = $(this).attr('data-webterminal-action');
+		if(action === 'uninstall' && !window.confirm('Uninstall Web Terminal?')) {
+			return;
+		}
+		busy(true);
+		ask(action).then(function(reply) {
+			if(action === 'upgrade') {
+				say('Starting...');
+				follow(0);
+			} else if(action === 'close') {
+				$('#webterminal_open').text(reply.open);
+				busy(false);
+			} else {
+				say('Web Terminal is being removed, the web server restarts. In a few seconds the start page opens.');
+				setTimeout(function() { window.location.href = 'index.php'; },20000);
+			}
+		}).catch(failed);
+	});
 });
 </script>
 </td></tr></tbody></table>

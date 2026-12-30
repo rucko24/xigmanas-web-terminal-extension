@@ -78,3 +78,28 @@ test('the settings panel of the page opens under its bar and can be read',functi
 	expect($read('gui/webterminal_gui.php'))->toContain('#webterminal_ext_bar { position: relative;')
 		->and($read('gui/webterminal_gui.php'))->toContain('max-height: 75vh; color: #383a42; }');
 });
+
+test('an update installs a newer version and never an older one',function() use ($root) {
+	$script = file_get_contents($root . '/webterminal-init');
+	preg_match('/^step\(\) \{.*?^upgrade\(\) \{.*?^\}/ms',$script,$functions);
+	foreach(['1.0.1' => '1.0.1','0.9.0' => '1.0.0'] as $offered => $expected):
+		$base = sys_get_temp_dir() . '/wt-' . uniqid();
+		mkdir($base . '/dir/gui',0700,true);
+		mkdir($base . '/package/top/gui',0700,true);
+		file_put_contents($base . '/dir/version',"1.0.0\n");
+		file_put_contents($base . '/package/top/version',"$offered\n");
+		foreach(['webterminal-init','webterminal-run'] as $name):
+			file_put_contents($base . '/package/top/' . $name,"exit 0\n");
+		endforeach;
+		foreach(['CHANGELOG','LICENSE','README.md','postinit.php','gui/webterminal_gui.php','gui/a.inc'] as $name):
+			file_put_contents($base . '/package/top/' . $name,"x\n");
+		endforeach;
+		copy($base . '/package/top/webterminal-init',$base . '/dir/webterminal-init');
+		shell_exec('cd ' . escapeshellarg($base . '/package') . ' && tar -czf ../new.tar.gz top');
+		$stubs = 'fetch() { cp "$URL" "$5"; }; php() { :; }; logger() { :; }; service() { :; }; ';
+		shell_exec(sprintf('DIR=%s UPGRADE=%s URL=%s sh -c %s 2>&1',escapeshellarg($base . '/dir'),escapeshellarg($base . '/run'),escapeshellarg($base . '/new.tar.gz'),escapeshellarg($stubs . $functions[0] . "\nupgrade")));
+		expect(trim(file_get_contents($base . '/dir/version')))->toBe($expected)
+			->and(trim(file_get_contents($base . '/run/state')))->toBe($offered === '1.0.1' ? 'done' : 'current');
+		shell_exec('rm -rf ' . escapeshellarg($base));
+	endforeach;
+});
