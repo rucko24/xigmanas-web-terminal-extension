@@ -3,3 +3,4 @@ libs
 tests/vendor/
 tests/.phpunit.cache/
 *.pkg
+/.idea/

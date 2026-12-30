@@ -3,6 +3,7 @@
 ==========================
 Version    Description
 
+1.1.2......Clean up the code after the SonarQube and ShellCheck analysis, by rucko24.
 1.1.1......The page is now webterminal_gui.php, as in the Bastille extension. Fix Maximize, Full screen and the spinner of the Maintenance tab, by rucko24.
 1.1.0......Maintenance tab: state of the extension, close the terminals and uninstall, by rucko24.
 1.0.0......First version: the web terminal of XigmaNAS as an extension, with tabs, search and a floating window on every page, by rucko24.

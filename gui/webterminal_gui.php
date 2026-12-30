@@ -14,19 +14,17 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 		http_response_code(403);
 		exit;
 	endif;
-	switch($_POST['maintenance']):
-		case 'close':
-			mwexec(escapeshellarg($script) . ' close');
-			header('Location: webterminal_gui.php#maintenance');
-			exit;
-		case 'uninstall':
-			$delete = isset($_POST['delete_folder']) ? ' --delete-folder' : '';
-//			it restarts this web server: run it on its own, after this page has been sent
-			$command = sprintf('sleep 3; /bin/sh %s remove%s',escapeshellarg($script),$delete);
-			exec(sprintf('/usr/sbin/daemon -f /bin/sh -c %s < /dev/null > /dev/null 2>&1',escapeshellarg($command)));
-			$removed = true;
-			break;
-	endswitch;
+	if($_POST['maintenance'] === 'close'):
+		mwexec(escapeshellarg($script) . ' close');
+		header('Location: webterminal_gui.php#maintenance');
+		exit;
+	elseif($_POST['maintenance'] === 'uninstall'):
+		$delete = isset($_POST['delete_folder']) ? ' --delete-folder' : '';
+//		it restarts this web server: run it on its own, after this page has been sent
+		$command = sprintf('sleep 3; /bin/sh %s remove%s',escapeshellarg($script),$delete);
+		exec(sprintf('/usr/sbin/daemon -f /bin/sh -c %s < /dev/null > /dev/null 2>&1',escapeshellarg($command)));
+		$removed = true;
+	endif;
 endif;
 
 //	POST requests open and close the terminals for webterminal.js, auth.inc checks them
@@ -72,15 +70,15 @@ $version = trim((string)@file_get_contents(dirname(__DIR__) . '/version'));
 //	the address changes with the file, the browser does not keep an old script
 $asset = fn(string $file) : string => '/ext/webterminal/' . $file . '?v=' . (int)@filemtime(__DIR__ . '/ext/webterminal/' . $file);
 $pgtitle = [gettext('Extensions'),'Web Terminal'];
-include 'fbegin.inc';
+include_once 'fbegin.inc';
 if($removed):
 ?>
-<table id="area_data"><tbody><tr><td id="area_data_frame">
+<table role="presentation" id="area_data"><tbody><tr><td id="area_data_frame">
 	<p>Web Terminal is being removed, the web server restarts. In a few seconds the start page opens.</p>
 </td></tr></tbody></table>
 <script>setTimeout(function() { window.location.href = 'index.php'; },20000);</script>
 <?php
-	include 'fend.inc';
+	include_once 'fend.inc';
 	exit;
 endif;
 $problems = [];
@@ -89,13 +87,13 @@ $h = fn(string $text) : string => htmlspecialchars($text,ENT_QUOTES);
 $ttyd = (string)@readlink('/usr/local/bin/webterminal-ttyd');
 $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 ?>
-<table id="area_navigator"><tbody><tr><td class="tabnavtbl">
+<table role="presentation" id="area_navigator"><tbody><tr><td class="tabnavtbl">
 	<ul id="tabnav">
 		<li class="tabact"><a href="#terminal" data-webterminal-tab="terminal"><span>Terminal</span></a></li>
 		<li class="tabinact"><a href="#maintenance" data-webterminal-tab="maintenance"><span>Maintenance</span></a></li>
 	</ul>
 </td></tr></tbody></table>
-<table id="area_data"><tbody><tr><td id="area_data_frame">
+<table role="presentation" id="area_data"><tbody><tr><td id="area_data_frame">
 <?php foreach($problems as $problem):?>
 <?php print_warning_box($problem);?>
 <?php endforeach;?>
@@ -131,7 +129,7 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 </div>
 <div id="webterminal_tab_maintenance" hidden="hidden">
 	<form action="webterminal_gui.php" method="post" name="iform" id="iform">
-		<table class="area_data_settings">
+		<table role="presentation" class="area_data_settings">
 			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
 			<thead><?php html_titleline2('Web Terminal',2);?></thead>
 			<tbody>
@@ -143,7 +141,7 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 				<tr><td class="celltag">Update</td><td class="celldata">Run the install command of the <a href="https://github.com/rucko24/xigmanas-webterminal#install" target="_blank" rel="noopener noreferrer">README</a> again.</td></tr>
 			</tbody>
 		</table>
-		<table class="area_data_settings">
+		<table role="presentation" class="area_data_settings">
 			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
 			<thead><?php html_titleline2('Uninstall',2);?></thead>
 			<tbody>
@@ -157,7 +155,7 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 			<button type="submit" class="formbtn" name="maintenance" value="close">Close all terminals</button>
 			<button type="submit" class="formbtn" name="maintenance" value="uninstall" onclick="return confirm('Uninstall Web Terminal?');">Uninstall</button>
 		</div>
-<?php include 'formend.inc';?>
+<?php include_once 'formend.inc';?>
 	</form>
 </div>
 <script>
@@ -182,4 +180,4 @@ $(function() {
 </script>
 </td></tr></tbody></table>
 <?php
-include 'fend.inc';
+include_once 'fend.inc';

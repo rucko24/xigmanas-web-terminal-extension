@@ -41,6 +41,8 @@ lighttpd_conf() {
 fetch_packages() {
 	rm -rf "${DIR}/download" "${DIST}.new"
 	mkdir -p "${DIR}/download" "${DIST}.new" || die "cannot write in ${DIR}"
+	# one argument for each package
+	# shellcheck disable=SC2086
 	env ASSUME_ALWAYS_YES=yes pkg fetch -y -o "${DIR}/download" ${PACKAGES} || die "the packages could not be downloaded"
 	find "${DIR}/download" -name '*.pkg' | while read -r pkgfile; do
 		tar -xf "${pkgfile}" -C "${DIST}.new" 2>/dev/null
