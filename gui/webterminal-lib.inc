@@ -134,7 +134,11 @@ class WebTerminal {
 				'readonlyhint' => t('The terminal ignores anything you type or paste. This helps prevent accidents; it is not a security feature.'),
 				'ctrl' => t('Ctrl'),
 				'shift' => t('Shift'),
-				'many' => t('There are already too many terminals open.')
+				'many' => t('There are already too many terminals open.'),
+				'reconnect' => t('Press ⏎ to Reconnect'),
+				'reconnecting' => t('Reconnecting...'),
+				'reconnected' => t('Reconnected'),
+				'disconnected' => t('Connection Closed')
 			]
 		],JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 	}

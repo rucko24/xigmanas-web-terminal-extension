@@ -900,6 +900,30 @@
 		}
 	});
 
+//	ttyd writes its notices in English in a box over the terminal, it has no option for another language
+	var translateNotices = function(inner) {
+		var notices = {
+			"Press \u23ce to Reconnect": text.reconnect,
+			"Reconnecting...": text.reconnecting,
+			"Reconnected": text.reconnected,
+			"Connection Closed": text.disconnected
+		};
+		var element = inner.term.element;
+		var translate = function() {
+			Array.prototype.forEach.call(element.children, function(box) {
+				var own = box.childElementCount === 0 && notices.hasOwnProperty(box.textContent) ? notices[box.textContent] : "";
+//				writing the same text again would call this without end
+				if (own && own !== box.textContent) {
+					box.textContent = own;
+//					ttyd has centred the box for the English text
+					box.style.left = Math.max(0, (element.clientWidth - box.offsetWidth) / 2) + "px";
+				}
+			});
+		};
+		new inner.MutationObserver(translate).observe(element, { childList: true, characterData: true, subtree: true });
+		translate();
+	};
+
 	var show = function(tab, terminal) {
 		var frame = document.createElement("iframe");
 		tab.frame = frame;
@@ -933,6 +957,7 @@
 					inner.term.parser.registerCsiHandler(question, function() { return true; });
 				});
 				quietScrollbar(inner);
+				translateNotices(inner);
 				tab.ready = true;
 				pending = false;
 				applyStyle();

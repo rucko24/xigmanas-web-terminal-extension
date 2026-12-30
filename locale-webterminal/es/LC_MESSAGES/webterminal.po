@@ -206,3 +206,15 @@ msgstr "¿Actualizamos ttyd y tmux? Se cerrarán las terminales abiertas."
 
 msgid "Web Terminal is being removed, the web server restarts. In a few seconds the start page opens."
 msgstr "Estamos quitando Web Terminal y reiniciando el servidor web. En unos segundos irás a la página de inicio."
+
+msgid "Press ⏎ to Reconnect"
+msgstr "Pulsa ⏎ para volver a conectar"
+
+msgid "Reconnecting..."
+msgstr "Conectando de nuevo…"
+
+msgid "Reconnected"
+msgstr "De nuevo en línea"
+
+msgid "Connection Closed"
+msgstr "Se ha perdido la conexión"
