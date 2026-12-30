@@ -19,8 +19,13 @@ PACKAGES="ttyd libwebsockets json-c libuv tmux libevent"
 
 die() { echo "webterminal-init: $*" >&2; exit 1; }
 
-# the web server forwards /webterminal-ext/<slot>/ to the socket of a terminal
+# The web server forwards /webterminal-ext/<slot>/ to the socket of a terminal. Its configuration
+# runs "webterminal-init conf" each time it starts.
 lighttpd_conf() {
+	# XigmaNAS only loads mod_proxy while it has a terminal of its own
+	if ! grep -q '^[[:space:]]*"mod_proxy"' "${ROOT}/var/etc/lighttpd.conf" 2>/dev/null; then
+		echo 'server.modules += ( "mod_proxy" )'
+	fi
 	_slot=1
 	while [ ${_slot} -le ${SLOTS} ]; do
 		cat <<-EOF
@@ -79,8 +84,11 @@ unlink_files() {
 
 # Prints what would keep the terminal from working, nothing if all is well.
 check() {
-	[ -f "${DIR}/lighttpd.conf" ] || echo "${DIR}/lighttpd.conf is missing, run webterminal-init install."
-	grep -q "${DIR}/lighttpd.conf" "${ROOT}/conf/config.xml" 2>/dev/null || echo "The line of the web server is missing in System > General Setup, run webterminal-init install."
+	grep -q "${DIR}/webterminal-init conf" "${ROOT}/conf/config.xml" 2>/dev/null || echo "The line of the web server is missing in System > General Setup, run webterminal-init install."
+	# without mod_proxy the lines of the terminals are ignored
+	if lighttpd -tt -f "${ROOT}/var/etc/lighttpd.conf" 2>&1 | grep -q 'unknown config-key: proxy'; then
+		echo "The web server does not load mod_proxy, restart it: service lighttpd restart"
+	fi
 	grep -q 'webterminal-inject' "${WWW}/.user.ini" 2>/dev/null || echo "The floating terminal is off: ${WWW}/.user.ini has no line for it."
 	"${BIN}/webterminal-tmux" -V >/dev/null 2>&1 || echo "tmux does not start."
 	# ttyd can start and still fail to listen, for example with a library of another version
@@ -167,7 +175,6 @@ case "$1" in
 		unlink_files
 		fetch_packages
 		link_files
-		lighttpd_conf > "${DIR}/lighttpd.conf"
 		floating_on
 		settings add
 		echo "Restarting the web server of the WebGUI..."
@@ -185,7 +192,7 @@ case "$1" in
 		settings remove
 		floating_off
 		unlink_files
-		rm -rf "${DIST}" "${DIR}/lighttpd.conf"
+		rm -rf "${DIST}"
 		service lighttpd restart
 		rm -f "${WWW}/webterminal-inject.php"
 		echo "Removed."

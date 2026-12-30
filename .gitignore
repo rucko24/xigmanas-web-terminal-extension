@@ -1,5 +1,4 @@
 dist/
-lighttpd.conf
 libs
 tests/vendor/
 tests/.phpunit.cache/

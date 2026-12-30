@@ -27,3 +27,15 @@ test('nothing is shared with the terminal of the core',function() use ($read) {
 test('the version is the one of the README',function() use ($read) {
 	expect($read('README.md'))->toContain('Version ' . trim($read('VERSION')) . '.');
 });
+
+test('the module of the proxy is loaded only when XigmaNAS does not load it',function() use ($root) {
+	$dir = sys_get_temp_dir() . '/wt-' . uniqid();
+	mkdir($dir . '/var/etc',0700,true);
+	$conf = fn() : string => (string)shell_exec('WT_ROOT=' . escapeshellarg($dir) . ' sh ' . escapeshellarg($root . '/webterminal-init') . ' conf');
+	file_put_contents($dir . '/var/etc/lighttpd.conf',"server.modules = (\n  \"mod_setenv\"\n )\n");
+	expect($conf())->toContain('server.modules += ( "mod_proxy" )');
+	file_put_contents($dir . '/var/etc/lighttpd.conf',"server.modules = (\n  \"mod_proxy\",\n )\n");
+	expect($conf())->not->toContain('mod_proxy');
+	unlink($dir . '/var/etc/lighttpd.conf');
+	rmdir($dir . '/var/etc'); rmdir($dir . '/var'); rmdir($dir);
+});

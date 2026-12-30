@@ -27,10 +27,10 @@ $params = $others;
 unset($params);
 
 $lines = &arr::make_branch($config,'system','webgui','auxparam');
-$others = array_values(array_filter($lines,fn($line) => !str_contains($line,'/lighttpd.conf 2>/dev/null; true')));
+$others = array_values(array_filter($lines,fn($line) => !str_contains($line,'/webterminal')));
 if($add):
-//	a missing file must not stop the web server
-	$others[] = sprintf('include_shell "cat %s/lighttpd.conf 2>/dev/null; true"',$dir);
+//	a missing folder must not stop the web server
+	$others[] = sprintf('include_shell "sh %s/webterminal-init conf 2>/dev/null; true"',$dir);
 endif;
 $lines = $others;
 unset($lines);
