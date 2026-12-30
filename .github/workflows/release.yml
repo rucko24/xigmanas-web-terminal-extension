@@ -1,19 +1,36 @@
-# Attaches the package to each release: unlike the archives of GitHub it can be resumed.
+# A new tag makes a draft release: the description comes from CHANGELOG and the package is attached,
+# unlike the archives of GitHub it can be resumed. Publish the draft on GitHub.
 name: release
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['v*']
 permissions:
   contents: write
 jobs:
-  package:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Attach the package
+      - name: Make the draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "v$(cat version)" = "$GITHUB_REF_NAME"
+          version=$(cat version)
+          test "v$version" = "$GITHUB_REF_NAME"
           git archive --format=tar.gz --prefix=webterminal/ -o webterminal.tar.gz HEAD
-          gh release upload "$GITHUB_REF_NAME" webterminal.tar.gz --clobber
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" webterminal.tar.gz --clobber
+            exit
+          fi
+          # the lines of CHANGELOG since the last published release
+          last=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')
+          awk -v version="$version" -v last="${last#v}" '
+            /^[0-9]+\.[0-9]+\.[0-9]+\.\./ {
+              this = $0; sub(/\.\.+.*/, "", this)
+              if (this == last) exit
+              if (this == version) on = 1
+              if (on) { sub(/^[0-9]+\.[0-9]+\.[0-9]+\.+/, ""); sub(/, by [^,]*\.$/, "."); print "- **" this "**: " $0 }
+            }' CHANGELOG > notes.md
+          test -s notes.md
+          gh release create "$GITHUB_REF_NAME" webterminal.tar.gz --draft --verify-tag \
+            --title "Web Terminal $version" --notes-file notes.md
