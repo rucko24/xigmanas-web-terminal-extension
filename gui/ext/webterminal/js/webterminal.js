@@ -899,12 +899,24 @@
 			inner.addEventListener(name, function(event) { control = name === "keyup" && event.ctrlKey; }, true);
 		});
 	};
+//	also while the focus is on the page around the terminal
+	watchControl(window);
+//	drawn in the page, a browser may not show a dialog of its own right after the question
+	var explainClose = function() {
+		$("#webterminal_ext_closetab").remove();
+		var box = $('<div id="webterminal_ext_closetab" role="alert">').css({ position: "fixed", top: "1rem", left: "50%", transform: "translateX(-50%)", zIndex: 100000, maxWidth: "34rem", padding: "0.8rem 2.6rem 0.8rem 1rem", background: "#fff3cd", color: "#664d03", border: "1px solid #ffe69c", borderRadius: "8px", boxShadow: "0 6px 20px rgba(0, 0, 0, 0.3)" }).text(text.closetab);
+		$('<button type="button">').attr({ title: text.close, "aria-label": text.close }).css({ position: "absolute", top: "0.4rem", right: "0.4rem", border: 0, background: "none", color: "inherit", cursor: "pointer", fontSize: "1.2rem" }).text("\u00d7").on("click", function() {
+			box.remove();
+			focusTerminal();
+		}).appendTo(box);
+		$(document.fullscreenElement || document.body).append(box);
+	};
 	window.addEventListener("beforeunload", function(event) {
-		if (control && active) {
+		if (control && active && mode !== "minimized") {
 			control = false;
 			event.preventDefault();
-//			runs only when the user stays: explain what happened
-			setTimeout(function() { window.alert(text.closetab); }, 300);
+//			it shows once the question of the browser is closed, if the user stays
+			explainClose();
 		}
 	});
 
