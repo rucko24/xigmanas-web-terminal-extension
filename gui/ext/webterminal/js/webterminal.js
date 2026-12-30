@@ -888,12 +888,15 @@
 		}
 	};
 
-//	Ctrl+W deletes a word in a shell, but the browser closes the tab and does not tell the page. It can only ask before: while Ctrl is held down in the terminal.
+//	Ctrl+W deletes a word in a shell, but the browser closes the tab and does not tell the page. It can only ask before.
+//	The page may not see the Ctrl key, so it asks whenever the tab closes while the terminal has the focus. A click elsewhere in the page takes the focus, the links work as always.
 	var control = false;
+	var reloading = false;
 	var watchControl = function(inner) {
 		inner.addEventListener("keydown", function(event) {
 //			the page gets the keys to load it again, the terminal goes on then
 			control = event.ctrlKey && !/^(KeyR|F5)$/.test(event.code);
+			reloading = event.code === "F5" || (event.ctrlKey && event.code === "KeyR");
 		}, true);
 		["keyup", "blur"].forEach(function(name) {
 			inner.addEventListener(name, function(event) { control = name === "keyup" && event.ctrlKey; }, true);
@@ -912,7 +915,8 @@
 		$(document.fullscreenElement || document.body).append(box);
 	};
 	window.addEventListener("beforeunload", function(event) {
-		if (control && active && mode !== "minimized") {
+		var typing = active && active.ready && document.activeElement === active.frame && !reloading;
+		if (active && mode !== "minimized" && (typing || control)) {
 			control = false;
 			event.preventDefault();
 //			it shows once the question of the browser is closed, if the user stays
