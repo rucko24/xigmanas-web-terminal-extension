@@ -45,6 +45,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 				$reply[$part[0]] = ['from' => $part[1],'used' => $part[2],'offered' => $part[3]];
 			endif;
 		endforeach;
+		$check = [];
+		exec(escapeshellarg($script) . ' check',$check);
+		$reply['problems'] = $check;
 	elseif($_POST['maintenance'] === 'status'):
 		clearstatcache();
 		$bytes = (int)@filesize($upgrade . '/package.tar.gz');
@@ -133,7 +136,7 @@ $open = WebTerminal::running();
 	<style>
 		#webterminal_ext_bar .webterminal-panel { top: calc(100% + 0.6rem); right: 0; bottom: auto; max-height: 75vh; color: #383a42; }
 		#webterminal_ext_bar .webterminal-dark .webterminal-panel { color: #abb2bf; }
-		#webterminal_ext_box { display: flex; flex-direction: column; height: calc(100vh - 19rem); min-height: 20rem; }
+		#webterminal_ext_box { display: flex; flex-direction: column; height: var(--webterminal-ext-height, calc(100vh - 19rem)); min-height: 20rem; }
 		#webterminal_ext_bar { position: relative; z-index: 3; flex: none; }
 		#webterminal_ext_host { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 		#webterminal_ext_box.webterminal-ext-large { position: fixed; inset: 0; z-index: 1000; height: auto; background: #fafafa; }
@@ -150,6 +153,21 @@ $open = WebTerminal::running();
 		$('#webterminal_ext_host').on('webterminal:enlarge',function(event,large) {
 			$('#webterminal_ext_box').toggleClass('webterminal-ext-large',large);
 		});
+//		the terminal takes the height which is left between what is above it and the footer of the page
+		var fit = function() {
+			var box = document.getElementById('webterminal_ext_box');
+			if(!box || box.offsetParent === null || box.classList.contains('webterminal-ext-large') || document.fullscreenElement) {
+				return;
+			}
+			var below = parseFloat($(box).closest('#area_data_frame').css('padding-bottom')) || 0;
+			below += $('#g4f').outerHeight(true) || 0;
+			var height = Math.floor(window.innerHeight - (box.getBoundingClientRect().top + window.scrollY) - below - 2);
+			box.style.setProperty('--webterminal-ext-height',height + 'px');
+		};
+		$(window).on('resize load',fit);
+		$(document).on('fullscreenchange',fit);
+		$('[data-webterminal-tab="terminal"]').on('click',function() { setTimeout(fit); });
+		setTimeout(fit);
 		window.webterminalExt.open(<?=$jail === '' ? '' : json_encode(['jail' => $jail],JSON_HEX_TAG);?>);
 	});
 	</script>
@@ -163,9 +181,12 @@ $open = WebTerminal::running();
 			<tbody>
 				<tr><td class="celltag">Version</td><td class="celldata"><?=$h($version);?></td></tr>
 				<tr><td class="celltag">Folder</td><td class="celldata"><?=$h(dirname(__DIR__));?></td></tr>
-				<tr><td class="celltag">Status</td><td class="celldata"><?=$problems === [] ? 'All is well' : $h(implode(' ',$problems));?></td></tr>
+				<tr><td class="celltag">Status</td><td class="celldata" id="webterminal_status"><?=$problems === [] ? 'All is well' : $h(implode(' ',$problems));?></td></tr>
 				<tr><td class="celltag">ttyd</td><td class="celldata"><span data-webterminal-version="ttyd">Checking...</span><br><?=$h($ttyd === '' ? '-' : $ttyd);?></td></tr>
 				<tr><td class="celltag">tmux</td><td class="celldata"><span data-webterminal-version="tmux">Checking...</span></td></tr>
+				<tr><td class="celltag"></td><td class="celldata">
+					<button type="submit" class="formbtn" data-webterminal-action="refresh">Refresh</button>
+				</td></tr>
 				<tr><td class="celltag">Open terminals</td><td class="celldata" id="webterminal_open"><?=$open;?></td></tr>
 				<tr><td class="celltag">Update</td><td class="celldata">
 					Gets the newest version from GitHub. The open terminals stay open.
@@ -292,11 +313,14 @@ $(function() {
 				return version.from === 'download' && version.offered !== '-' && version.offered !== version.used;
 			}).length > 0;
 			$('[data-webterminal-action="packages"]').prop('disabled',!newer);
+			if(reply.problems) {
+				$('#webterminal_status').text(reply.problems.length === 0 ? 'All is well' : reply.problems.join(' '));
+			}
 			$('[data-webterminal-version]').each(function() {
 				$(this).text(describe(reply[$(this).attr('data-webterminal-version')]));
 			});
 		};
-		ask('versions').then(write).catch(function() { write({}); });
+		return ask('versions').then(write).catch(function() { write({}); });
 	};
 	$('[data-webterminal-tab]').on('click',versions);
 	versions();
@@ -320,6 +344,16 @@ $(function() {
 	$('[data-webterminal-action]').on('click',function(event) {
 		event.preventDefault();
 		var action = $(this).attr('data-webterminal-action');
+//		only what can change is asked again, not the whole page
+		if(action === 'refresh') {
+			var button = $(this).prop('disabled',true);
+			$('[data-webterminal-version]').text('Checking...');
+			$('#webterminal_status').text('Checking...');
+			asked = false;
+			count();
+			versions().then(function() { button.prop('disabled',false); });
+			return;
+		}
 		if(action === 'uninstall' && !window.confirm('Uninstall Web Terminal?')) {
 			return;
 		}

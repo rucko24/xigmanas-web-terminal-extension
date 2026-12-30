@@ -108,7 +108,7 @@ test('the buttons of the maintenance tab have the look of XigmaNAS',function() u
 //	gui.css only styles submit and reset buttons
 	$page = $read('gui/webterminal_gui.php');
 	expect($page)->not->toContain('<button type="button" class="formbtn"')
-		->and(substr_count($page,'<button type="submit" class="formbtn" data-webterminal-action='))->toBe(4)
+		->and(substr_count($page,'<button type="submit" class="formbtn" data-webterminal-action='))->toBe(5)
 		->and($page)->toContain('event.preventDefault();');
 });
 
@@ -121,4 +121,10 @@ test('the page of the extension opens a new terminal when the last one is closed
 test('the number of open terminals is asked again while it is shown',function() use ($read) {
 	expect($read('gui/webterminal_gui.php'))->toContain('setInterval(count,3000);')
 		->and($read('gui/webterminal-lib.inc'))->toContain('public static function running(): int');
+});
+
+test('the terminal fits the window and the versions have their own refresh',function() use ($read) {
+	$page = $read('gui/webterminal_gui.php');
+	expect($page)->toContain('var(--webterminal-ext-height')
+		->and($page)->toContain('data-webterminal-action="refresh"');
 });
