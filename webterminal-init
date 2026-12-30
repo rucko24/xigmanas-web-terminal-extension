@@ -1,0 +1,121 @@
+#!/bin/sh
+#
+# Web Terminal extension for XigmaNAS. Everything which has to survive a reboot stays
+# in the folder of this script, /usr/local is rebuilt by "boot" (embedded systems).
+#
+# webterminal-init install | boot | update | remove | conf
+
+DIR=$(cd "$(dirname "$(realpath "$0")")" && pwd)
+ROOT=${WT_ROOT:-}
+DIST=${DIR}/dist
+WWW=${ROOT}/usr/local/www
+BIN=${ROOT}/usr/local/bin
+LIB=${ROOT}/usr/local/lib
+RUN=${ROOT}/var/run/webterminal-ext
+# the same number as in webterminal-run and gui/webterminal-lib.inc
+SLOTS=16
+# ttyd, tmux and the libraries they need
+PACKAGES="ttyd libwebsockets json-c libuv tmux libevent"
+
+die() { echo "webterminal-init: $*" >&2; exit 1; }
+
+# the web server forwards /webterminal-ext/<slot>/ to the socket of a terminal
+lighttpd_conf() {
+	_slot=1
+	while [ ${_slot} -le ${SLOTS} ]; do
+		cat <<-EOF
+			\$HTTP["url"] =~ "^/webterminal-ext/${_slot}/" {
+			  proxy.server = ( "" => (( "host" => "/var/run/webterminal-ext/${_slot}/ttyd.sock", "disable-time" => 0 )) )
+			  proxy.header = ( "upgrade" => "enable" )
+			}
+		EOF
+		_slot=$((_slot + 1))
+	done
+}
+
+fetch_packages() {
+	rm -rf "${DIR}/download" "${DIST}.new"
+	mkdir -p "${DIR}/download" "${DIST}.new" || die "cannot write in ${DIR}"
+	env ASSUME_ALWAYS_YES=yes pkg fetch -y -o "${DIR}/download" ${PACKAGES} || die "the packages could not be downloaded"
+	find "${DIR}/download" -name '*.pkg' | while read -r pkgfile; do
+		tar -xf "${pkgfile}" -C "${DIST}.new" 2>/dev/null
+	done
+	[ -x "${DIST}.new/usr/local/bin/ttyd" ] && [ -x "${DIST}.new/usr/local/bin/tmux" ] || die "the packages have no ttyd and tmux"
+	rm -rf "${DIST}" "${DIR}/download"
+	mv "${DIST}.new" "${DIST}"
+}
+
+link_files() {
+	mkdir -p "${WWW}/ext" "${BIN}" "${LIB}"
+	ln -sfn "${DIR}/gui/webterminal_ext.php" "${WWW}/webterminal_ext.php"
+	ln -sfn "${DIR}/gui/ext/webterminal" "${WWW}/ext/webterminal"
+	# While XigmaNAS still has ttyd and tmux, use them: its libraries do not match the downloaded ones.
+	if [ -x "${BIN}/ttyd" ] && [ -x "${ROOT}/bin/tmux" ]; then
+		ln -sfn "${BIN}/ttyd" "${BIN}/webterminal-ttyd"
+		ln -sfn "${ROOT}/bin/tmux" "${BIN}/webterminal-tmux"
+		return
+	fi
+	ln -sfn "${DIST}/usr/local/bin/ttyd" "${BIN}/webterminal-ttyd"
+	ln -sfn "${DIST}/usr/local/bin/tmux" "${BIN}/webterminal-tmux"
+	# only the libraries which the system does not have, "libs" remembers them
+	for _library in "${DIST}"/usr/local/lib/*.so*; do
+		_name=${LIB}/${_library##*/}
+		if [ -e "${_library}" ] && [ ! -e "${_name}" ]; then
+			ln -sfn "${_library}" "${_name}"
+			echo "${_name}" >> "${DIR}/libs"
+		fi
+	done
+}
+
+unlink_files() {
+	rm -f "${WWW}/webterminal_ext.php" "${WWW}/ext/webterminal" "${BIN}/webterminal-ttyd" "${BIN}/webterminal-tmux"
+	if [ -f "${DIR}/libs" ]; then
+		while read -r _name; do
+			[ -L "${_name}" ] && rm -f "${_name}"
+		done < "${DIR}/libs"
+		rm -f "${DIR}/libs"
+	fi
+}
+
+close_terminals() {
+	for _terminal in "${RUN}"/[0-9]*; do
+		[ -d "${_terminal}" ] && : > "${_terminal}/stop"
+	done
+	sleep 2
+}
+
+settings() {
+	env WT_ACTION="$1" WT_DIR="${DIR}" php-cgi -q "${DIR}/postinit.php" || die "the settings could not be saved"
+}
+
+case "$1" in
+	install)
+		case "${DIR}" in
+			*[!A-Za-z0-9_./-]*) die "the folder may only have letters, digits and . _ - in its name" ;;
+		esac
+		close_terminals
+		unlink_files
+		fetch_packages
+		link_files
+		lighttpd_conf > "${DIR}/lighttpd.conf"
+		settings add
+		echo "Restarting the web server of the WebGUI..."
+		service lighttpd restart
+		echo "Web Terminal $(cat "${DIR}/VERSION") is installed. Open Extensions > Web Terminal in the WebGUI."
+		if grep -q "<disableextensionmenu" /conf/config.xml; then
+			echo "The Extensions menu is hidden: enable it in System > Advanced."
+		fi
+		;;
+	boot) link_files ;;
+	update) close_terminals; unlink_files; fetch_packages; link_files ;;
+	remove)
+		close_terminals
+		settings remove
+		unlink_files
+		rm -rf "${DIST}" "${DIR}/lighttpd.conf"
+		service lighttpd restart
+		echo "Removed."
+		;;
+	conf) lighttpd_conf ;;
+	*) die "usage: webterminal-init install|boot|update|remove|conf" ;;
+esac
