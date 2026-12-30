@@ -77,6 +77,76 @@ unlink_files() {
 	fi
 }
 
+# Prints what would keep the terminal from working, nothing if all is well.
+check() {
+	[ -f "${DIR}/lighttpd.conf" ] || echo "${DIR}/lighttpd.conf is missing, run webterminal-init install."
+	grep -q "${DIR}/lighttpd.conf" "${ROOT}/conf/config.xml" 2>/dev/null || echo "The line of the web server is missing in System > General Setup, run webterminal-init install."
+	grep -q 'webterminal-inject' "${WWW}/.user.ini" 2>/dev/null || echo "The floating terminal is off: ${WWW}/.user.ini has no line for it."
+	"${BIN}/webterminal-tmux" -V >/dev/null 2>&1 || echo "tmux does not start."
+	# ttyd can start and still fail to listen, for example with a library of another version
+	_test=$(mktemp -d "${TMPDIR:-/tmp}/webterminal.XXXXXX") || return 0
+	"${BIN}/webterminal-ttyd" -i "${_test}/test.sock" -p 0 true >/dev/null 2>&1 &
+	_pid=$!
+	for _i in 1 2 3 4 5; do [ -e "${_test}/test.sock" ] && break; sleep 1; done
+	[ -e "${_test}/test.sock" ] || echo "ttyd does not start, try webterminal-init update."
+	kill ${_pid} 2>/dev/null
+	rm -rf "${_test}"
+}
+
+# warnings for the shell and the system log
+report() {
+	check | while read -r _problem; do
+		echo "WARNING: ${_problem}" >&2
+		logger -t webterminal "${_problem}"
+	done
+}
+
+# PHP loads this file before every page. It is a copy outside of the folder of the extension: the
+# pages still work when the folder is not there, for example when its pool is not mounted.
+guard() {
+	cat <<-EOF
+		<?php
+		// Web Terminal extension
+		try {
+			if(is_file('${DIR}/gui/inject.php')):
+				include_once '${DIR}/gui/inject.php';
+			elseif(PHP_SAPI !== 'cli'):
+				ob_start(function(\$html) {
+					\$end = strripos(\$html,'</body>');
+					if(\$end === false || empty(\$_SESSION['admin'])):
+						return \$html;
+					endif;
+					\$warning = 'Web Terminal is not available: the folder ${DIR} is missing. Is its pool mounted?';
+					return substr_replace(\$html,'<p role="alert" style="margin:0.5em;padding:0.5em;background:#fff3cd;color:#664d03;border:1px solid #ffe69c">' . \$warning . '</p>',\$end,0);
+				},65536);
+			endif;
+		} catch(\Throwable \$error) {
+			error_log('webterminal: ' . \$error->getMessage());
+		}
+	EOF
+}
+
+floating_on() {
+	guard > "${WWW}/webterminal-inject.php"
+	if [ -f "${WWW}/.user.ini" ] && grep -v 'webterminal-inject' "${WWW}/.user.ini" | grep -q '^[[:space:]]*auto_prepend_file'; then
+		echo "webterminal-init: ${WWW}/.user.ini has another auto_prepend_file, no floating terminal" >&2
+		return
+	fi
+	floating_off
+	echo "auto_prepend_file=${WWW}/webterminal-inject.php" >> "${WWW}/.user.ini"
+}
+
+# PHP remembers .user.ini for some minutes, the guard has to stay until the web server is restarted
+floating_off() {
+	[ -f "${WWW}/.user.ini" ] || return 0
+	sed '/webterminal-inject/d' "${WWW}/.user.ini" > "${WWW}/.user.ini.new"
+	if [ -s "${WWW}/.user.ini.new" ]; then
+		mv "${WWW}/.user.ini.new" "${WWW}/.user.ini"
+	else
+		rm -f "${WWW}/.user.ini" "${WWW}/.user.ini.new"
+	fi
+}
+
 close_terminals() {
 	for _terminal in "${RUN}"/[0-9]*; do
 		[ -d "${_terminal}" ] && : > "${_terminal}/stop"
@@ -98,24 +168,30 @@ case "$1" in
 		fetch_packages
 		link_files
 		lighttpd_conf > "${DIR}/lighttpd.conf"
+		floating_on
 		settings add
 		echo "Restarting the web server of the WebGUI..."
 		service lighttpd restart
+		report
 		echo "Web Terminal $(cat "${DIR}/VERSION") is installed. Open Extensions > Web Terminal in the WebGUI."
 		if grep -q "<disableextensionmenu" /conf/config.xml; then
 			echo "The Extensions menu is hidden: enable it in System > Advanced."
 		fi
 		;;
-	boot) link_files ;;
+	boot) link_files; floating_on; report ;;
 	update) close_terminals; unlink_files; fetch_packages; link_files ;;
 	remove)
 		close_terminals
 		settings remove
+		floating_off
 		unlink_files
 		rm -rf "${DIST}" "${DIR}/lighttpd.conf"
 		service lighttpd restart
+		rm -f "${WWW}/webterminal-inject.php"
 		echo "Removed."
 		;;
+	check) check ;;
 	conf) lighttpd_conf ;;
-	*) die "usage: webterminal-init install|boot|update|remove|conf" ;;
+	guard) guard ;;
+	*) die "usage: webterminal-init install|boot|update|remove|check|conf|guard" ;;
 esac

@@ -51,6 +51,12 @@ $pgtitle = [gettext('Extensions'),'Web Terminal'];
 include 'fbegin.inc';
 ?>
 <table id="area_data"><tbody><tr><td id="area_data_frame">
+<?php
+exec(escapeshellarg(dirname(__DIR__) . '/webterminal-init') . ' check',$problems);
+foreach($problems as $problem):
+	print_warning_box($problem);
+endforeach;
+?>
 <?php if(!WebTerminal::available()):?>
 	<p>The terminal is only for administrators. If you are one, run <code>webterminal-init install</code> again.</p>
 <?php else:?>

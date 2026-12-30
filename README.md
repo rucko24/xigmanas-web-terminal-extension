@@ -25,6 +25,10 @@ Version 1.0.0. A terminal of the NAS, or of a running jail, in the browser: tabs
 4. In the WebGUI, show the Extensions menu if you do not see it, in System > Advanced.
 5. Open Extensions > Web Terminal.
 
+The terminal stays at the bottom of every page, or in a window of its own, until you close its
+tabs. Alt+Shift+C opens and minimizes it. For this the extension writes `.user.ini` and
+`webterminal-inject.php` in `/usr/local/www`, no file of XigmaNAS is changed.
+
 The installation restarts the web server of the WebGUI. It adds one start task and one line in the
 auxiliary parameters of System > General Setup.
 
@@ -32,6 +36,13 @@ auxiliary parameters of System > General Setup.
 
 While XigmaNAS still includes `ttyd` and `tmux`, the extension uses them. It downloads its own
 copies too, and uses those when XigmaNAS has none.
+
+## Warnings
+
+`./webterminal-init check` prints what would keep the terminal from working. It runs when the
+extension is installed and at each start (system log), and on the page Extensions > Web Terminal.
+If the folder of the extension is missing, the pages of the WebGUI load without the terminal and
+show a warning to administrators. No mail is sent.
 
 ## Update and remove
 
