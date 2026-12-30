@@ -56,6 +56,12 @@ class WebTerminal {
 	public const KEEPER = '/usr/local/bin/webterminal-tmux';
 //	the same number as in webterminal-run and webterminal-init
 	public const SLOTS = 16;
+//	files in the directory of a terminal
+	private const JAIL_FILE = '/jail';
+	private const SOCKET_FILE = '/ttyd.sock';
+	private const TOKEN_FILE = '/token';
+	private const TMUX_FILE = '/tmux';
+	private const NOWHERE = '/dev/null';
 
 	/**
 	 *	The script which serves a terminal, in the folder of the extension.
@@ -140,7 +146,7 @@ class WebTerminal {
 		endif;
 		$session = self::session_file();
 		foreach(glob(self::DIRECTORY . '/[0-9]*') ?: [] as $directory):
-			if(self::belongs($directory,$session) && @file_get_contents($directory . '/jail') === $jail && !self::connected($directory)):
+			if(self::belongs($directory,$session) && @file_get_contents($directory . self::JAIL_FILE) === $jail && !self::connected($directory)):
 				return self::connection($directory);
 			endif;
 		endforeach;
@@ -161,11 +167,11 @@ class WebTerminal {
 		umask($old_umask);
 //		it must not inherit the FastCGI socket of the web server
 		exec(sprintf('/usr/sbin/daemon -f /bin/sh %s run %d < /dev/null > /dev/null 2>&1',escapeshellarg(self::runner()),$slot));
-		for($i = 0;$i < 60 && !file_exists($directory . '/ttyd.sock');$i++):
+		for($i = 0;$i < 60 && !file_exists($directory . self::SOCKET_FILE);$i++):
 			usleep(50000);
 			clearstatcache();
 		endfor;
-		if(!file_exists($directory . '/ttyd.sock')):
+		if(!file_exists($directory . self::SOCKET_FILE)):
 			self::close($slot . '-' . $secret);
 			return ['error' => 'start'];
 		endif;
@@ -193,13 +199,13 @@ class WebTerminal {
 		$secret = file_get_contents($directory . '/secret');
 		$token = bin2hex(random_bytes(16));
 		$old_umask = umask(0077);
-		file_put_contents($directory . '/token',$token);
+		file_put_contents($directory . self::TOKEN_FILE,$token);
 		umask($old_umask);
 		return [
 			'id' => $slot . '-' . $secret,
 			'url' => sprintf('/webterminal-ext/%s/%s/',$slot,$secret),
 			'argument' => $token,
-			'jail' => file_get_contents($directory . '/jail')
+			'jail' => file_get_contents($directory . self::JAIL_FILE)
 		];
 	}
 
@@ -208,17 +214,17 @@ class WebTerminal {
 	}
 
 	private static function belongs(string $directory,string $session): bool {
-		return @file_get_contents($directory . '/session') === $session && file_exists($directory . '/ttyd.sock') && !file_exists($directory . '/stop');
+		return @file_get_contents($directory . '/session') === $session && file_exists($directory . self::SOCKET_FILE) && !file_exists($directory . '/stop');
 	}
 
 	/**
 	 *	@return bool True if a browser shows the terminal, or is about to do it.
 	 */
 	private static function connected(string $directory): bool {
-		if(file_exists($directory . '/token')):
-			return time() - (int)@filemtime($directory . '/token') < 30;
+		if(file_exists($directory . self::TOKEN_FILE)):
+			return time() - (int)@filemtime($directory . self::TOKEN_FILE) < 30;
 		endif;
-		exec(sprintf('%s -S %s list-clients 2> /dev/null',self::KEEPER,escapeshellarg($directory . '/tmux')),$clients,$exitcode);
+		exec(sprintf('%s -S %s list-clients 2> /dev/null',self::KEEPER,escapeshellarg($directory . self::TMUX_FILE)),$clients,$exitcode);
 		return $exitcode !== 0 || $clients !== [];
 	}
 
@@ -253,14 +259,14 @@ class WebTerminal {
 	 */
 	public static function write(mixed $id,string $text): bool {
 		$directory = self::directory($id);
-		if($directory === '' || !self::belongs($directory,self::session_file()) || file_get_contents($directory . '/jail') !== '' || preg_match('/[[:cntrl:]]/',$text) === 1):
+		if($directory === '' || !self::belongs($directory,self::session_file()) || file_get_contents($directory . self::JAIL_FILE) !== '' || preg_match('/[[:cntrl:]]/',$text) === 1):
 			return false;
 		endif;
-		$tmux = self::KEEPER . ' -S ' . escapeshellarg($directory . '/tmux');
+		$tmux = self::KEEPER . ' -S ' . escapeshellarg($directory . self::TMUX_FILE);
 		if(preg_match('/\A-?(sh|csh|tcsh|bash|zsh|fish|ksh)\z/',trim((string)exec($tmux . " display-message -p '#{pane_current_command}' 2> /dev/null"))) !== 1):
 			return false;
 		endif;
-		$process = proc_open([self::KEEPER,'-u','-S',$directory . '/tmux','send-keys','-l','--',$text],[['file','/dev/null','r'],['file','/dev/null','w'],['file','/dev/null','w']],$pipes);
+		$process = proc_open([self::KEEPER,'-u','-S',$directory . self::TMUX_FILE,'send-keys','-l','--',$text],[['file',self::NOWHERE,'r'],['file',self::NOWHERE,'w'],['file',self::NOWHERE,'w']],$pipes);
 		return is_resource($process) && proc_close($process) === 0;
 	}
 
