@@ -33,7 +33,7 @@ function terminal_head(): string {
 			return '';
 		endif;
 	endforeach;
-	$version = rawurlencode(trim((string)@file_get_contents(dirname(__DIR__) . '/VERSION')));
+	$version = rawurlencode(trim((string)@file_get_contents(dirname(__DIR__) . '/version')));
 	return sprintf('<meta name="webterminal-ext" content="%s">',htmlspecialchars(WebTerminal::settings(),ENT_QUOTES))
 		. sprintf('<link href="/ext/webterminal/css/webterminal.css?v=%s" rel="stylesheet" type="text/css">',$version)
 		. sprintf('<script src="/ext/webterminal/js/webterminal.js?v=%s"></script>',$version);

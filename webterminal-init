@@ -180,7 +180,7 @@ case "$1" in
 		echo "Restarting the web server of the WebGUI..."
 		service lighttpd restart
 		report
-		echo "Web Terminal $(cat "${DIR}/VERSION") is installed. Open Extensions > Web Terminal in the WebGUI."
+		echo "Web Terminal $(cat "${DIR}/version") is installed. Open Extensions > Web Terminal in the WebGUI."
 		if grep -q "<disableextensionmenu" /conf/config.xml; then
 			echo "The Extensions menu is hidden: enable it in System > Advanced."
 		fi

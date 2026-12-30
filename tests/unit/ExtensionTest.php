@@ -25,7 +25,7 @@ test('nothing is shared with the terminal of the core',function() use ($read) {
 });
 
 test('the version is the one of the README',function() use ($read) {
-	expect($read('README.md'))->toContain('Version ' . trim($read('VERSION')) . '.');
+	expect($read('README.md'))->toContain('Version ' . trim($read('version')) . '.');
 });
 
 test('the module of the proxy is loaded only when XigmaNAS does not load it',function() use ($root) {
@@ -38,4 +38,9 @@ test('the module of the proxy is loaded only when XigmaNAS does not load it',fun
 	expect($conf())->not->toContain('mod_proxy');
 	unlink($dir . '/var/etc/lighttpd.conf');
 	rmdir($dir . '/var/etc'); rmdir($dir . '/var'); rmdir($dir);
+});
+
+test('the newest entry of the changelog is the one of the version',function() use ($read) {
+	preg_match('/^(\d+\.\d+\.\d+)\.{3}/m',$read('CHANGELOG'),$newest);
+	expect($newest[1])->toBe(trim($read('version')));
 });
