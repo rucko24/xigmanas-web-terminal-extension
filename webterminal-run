@@ -87,8 +87,10 @@ webterminal_run()
 		set -g exit-empty on
 	EOF
 	# only a name which ends with .sock is a socket in the file system, others are network interfaces
+	# no -O: it refuses HTTPS on port 80, HTTP on port 443, IPv6 addresses and proxies. The path has a
+	# secret and each connection needs a token which can be used once.
 	/usr/local/bin/webterminal-ttyd -i "${_dir}/ttyd.sock" -p 0 -b "/webterminal-ext/$1/$(cat "${_dir}/secret")" \
-		-a -W -O -m 2 -d 1 -t disableReconnect=true -t disableResizeOverlay=true -t disableLeaveAlert=true \
+		-a -W -m 2 -d 1 -t disableReconnect=true -t disableResizeOverlay=true -t disableLeaveAlert=true \
 		/bin/sh "${_self}" shell "$1" &
 	_ttyd=$!
 	_seconds=0
