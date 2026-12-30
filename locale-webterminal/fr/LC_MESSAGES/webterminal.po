@@ -257,3 +257,9 @@ msgstr "Enregistré"
 
 msgid "A terminal which waits for a command is closed after this time without use, a running command is never stopped."
 msgstr "Un terminal resté à l’invite est fermé une fois ce délai d’inactivité écoulé ; une commande en cours n’est jamais interrompue."
+
+msgid "Programs"
+msgstr "Programmes"
+
+msgid "Terminals"
+msgstr "Terminaux"

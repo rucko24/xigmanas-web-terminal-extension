@@ -214,11 +214,25 @@ $messages = [
 				<tr><td class="celltag"><?=$h(t('Version'));?></td><td class="celldata"><?=$h($version);?></td></tr>
 				<tr><td class="celltag"><?=$h(t('Folder'));?></td><td class="celldata"><?=$h(dirname(__DIR__));?></td></tr>
 				<tr><td class="celltag"><?=$h(t('Status'));?></td><td class="celldata" id="webterminal_status"><?=$h($problems === [] ? t('All is well') : implode(' ',$problems));?></td></tr>
+				<?php html_separator();?>
+			</tbody>
+		</table>
+		<table role="presentation" class="area_data_settings">
+			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
+			<thead><?php html_titleline2(t('Programs'),2);?></thead>
+			<tbody>
 				<tr><td class="celltag">ttyd</td><td class="celldata"><span data-webterminal-version="ttyd"><?=$h(t('Checking...'));?></span><br><?=$h($ttyd === '' ? '-' : $ttyd);?></td></tr>
 				<tr><td class="celltag">tmux</td><td class="celldata"><span data-webterminal-version="tmux"><?=$h(t('Checking...'));?></span></td></tr>
 				<tr><td class="celltag"></td><td class="celldata">
 					<button type="submit" class="formbtn" data-webterminal-action="refresh"><?=$h(t('Refresh'));?></button>
 				</td></tr>
+				<?php html_separator();?>
+			</tbody>
+		</table>
+		<table role="presentation" class="area_data_settings">
+			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
+			<thead><?php html_titleline2(t('Terminals'),2);?></thead>
+			<tbody>
 				<tr><td class="celltag"><?=$h(t('Open terminals'));?></td><td class="celldata" id="webterminal_open"><?=$open;?></td></tr>
 				<tr><td class="celltag"><?=$h(t('Idle timeout'));?></td><td class="celldata">
 					<select name="idle" id="webterminal_idle" class="formfld">
@@ -230,10 +244,23 @@ $messages = [
 					<?=$h(t('Terminals keep running when you close the page or log out: log in again to return to them.'));?>
 					<?=$h(t('To end them, use Close all terminals. A restart of the server ends them too.'));?>
 				</td></tr>
+				<?php html_separator();?>
+			</tbody>
+		</table>
+		<table role="presentation" class="area_data_settings">
+			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
+			<thead><?php html_titleline2(t('Update'),2);?></thead>
+			<tbody>
 				<tr><td class="celltag"><?=$h(t('Update'));?></td><td class="celldata">
 					<?=$h(t('Gets the newest version from GitHub. The open terminals stay open.'));?>
 					<pre id="webterminal_progress" hidden="hidden"></pre>
 				</td></tr>
+				<tr><td class="celltag"><?=$h(t('Update packages'));?></td><td class="celldata">
+					<?=$h(t('Gets the newest ttyd, tmux and their libraries from FreeBSD: the programs which run the terminal, not the extension.'));?>
+					<?=$h(t('It closes the open terminals and whatever runs in them. The WebGUI does not restart. If the new programs do not start, the previous ones come back.'));?>
+					<?=$h(t('The button is only active when FreeBSD has a newer version.'));?>
+				</td></tr>
+				<?php html_separator();?>
 			</tbody>
 		</table>
 		<table role="presentation" class="area_data_settings">
@@ -243,11 +270,6 @@ $messages = [
 				<tr><td class="celltag"><?=$h(t('Uninstall'));?></td><td class="celldata">
 					<?=$h(t('Closes the terminals, removes the menu, the floating window, the start task and the line of the web server, and restarts the web server.'));?><br>
 					<label><input type="checkbox" name="delete_folder" value="yes"> <?=$h(t('Also delete the folder of the extension'));?></label>
-				</td></tr>
-				<tr><td class="celltag"><?=$h(t('Update packages'));?></td><td class="celldata">
-					<?=$h(t('Gets the newest ttyd, tmux and their libraries from FreeBSD: the programs which run the terminal, not the extension.'));?>
-					<?=$h(t('It closes the open terminals and whatever runs in them. The WebGUI does not restart. If the new programs do not start, the previous ones come back.'));?>
-					<?=$h(t('The button is only active when FreeBSD has a newer version.'));?>
 				</td></tr>
 			</tbody>
 		</table>

@@ -257,3 +257,9 @@ msgstr "Guardado"
 
 msgid "A terminal which waits for a command is closed after this time without use, a running command is never stopped."
 msgstr "Una terminal que solo espera órdenes se cierra al pasar este tiempo sin uso; un comando en marcha nunca se interrumpe."
+
+msgid "Programs"
+msgstr "Programas"
+
+msgid "Terminals"
+msgstr "Terminales"
