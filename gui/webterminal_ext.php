@@ -106,13 +106,23 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 	<link href="<?=$asset('css/webterminal.css');?>" rel="stylesheet" type="text/css">
 	<style>
 		#webterminal_ext_bar .webterminal-panel { top: calc(100% + 0.6rem); right: 0; bottom: auto; max-height: 75vh; }
-		#webterminal_ext_host { display: flex; flex-direction: column; height: calc(100vh - 19rem); min-height: 20rem; }
+		#webterminal_ext_box { display: flex; flex-direction: column; height: calc(100vh - 19rem); min-height: 20rem; }
+		#webterminal_ext_bar { flex: none; }
+		#webterminal_ext_host { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+		#webterminal_ext_box.webterminal-ext-large { position: fixed; inset: 0; z-index: 1000; height: auto; background: #fafafa; }
+		#webterminal_ext_box:fullscreen { height: 100%; background: #fafafa; }
 	</style>
-	<div id="webterminal_ext_bar"></div>
-	<div id="webterminal_ext_host" data-webterminal-ext="webterminal_ext_bar"></div>
+	<div id="webterminal_ext_box">
+		<div id="webterminal_ext_bar"></div>
+		<div id="webterminal_ext_host" data-webterminal-ext="webterminal_ext_bar"></div>
+	</div>
 	<script src="<?=$asset('js/webterminal.js');?>"></script>
 	<script>
 	$(function() {
+//		the button Maximize asks the page to make room for the terminal
+		$('#webterminal_ext_host').on('webterminal:enlarge',function(event,large) {
+			$('#webterminal_ext_box').toggleClass('webterminal-ext-large',large);
+		});
 		window.webterminalExt.open(<?=$jail === '' ? '' : json_encode(['jail' => $jail],JSON_HEX_TAG);?>);
 	});
 	</script>
@@ -132,9 +142,6 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 				<tr><td class="celltag">Update</td><td class="celldata">Run the install command of the <a href="https://github.com/rucko24/xigmanas-webterminal#install" target="_blank" rel="noopener noreferrer">README</a> again.</td></tr>
 			</tbody>
 		</table>
-		<div id="submit">
-			<button type="submit" class="formbtn" name="maintenance" value="close">Close all terminals</button>
-		</div>
 		<table class="area_data_settings">
 			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
 			<thead><?php html_titleline2('Uninstall',2);?></thead>
@@ -146,6 +153,7 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 			</tbody>
 		</table>
 		<div id="submit">
+			<button type="submit" class="formbtn" name="maintenance" value="close">Close all terminals</button>
 			<button type="submit" class="formbtn" name="maintenance" value="uninstall" onclick="return confirm('Uninstall Web Terminal?');">Uninstall</button>
 		</div>
 <?php include 'formend.inc';?>
@@ -163,6 +171,8 @@ $(function() {
 	};
 	$('[data-webterminal-tab]').on('click',function(event) {
 		event.preventDefault();
+//		XigmaNAS shows its spinner on a click in a tab bar, it waits for a new page
+		event.stopPropagation();
 		history.replaceState(null,'','#' + $(this).attr('data-webterminal-tab'));
 		show($(this).attr('data-webterminal-tab'));
 	});
