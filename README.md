@@ -39,7 +39,7 @@ copies too, and uses those when XigmaNAS has none.
 
 ## Maintenance
 
-The tab Maintenance of Extensions > Web Terminal shows the state of the extension, updates it from GitHub,
+The tab Maintenance of Extensions > Web Terminal shows the state of the extension, updates it from GitHub, updates `ttyd` and `tmux` from FreeBSD,
 closes the terminals and uninstalls it, with the folder if you want. A folder with other files in it is not
 deleted.
 

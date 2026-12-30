@@ -254,12 +254,49 @@ upgrade() {
 	fi
 }
 
+# Gets the newest ttyd, tmux and libraries from FreeBSD. The previous ones stay until the new start.
+update_packages() {
+	mkdir -p "${UPGRADE}" || return 1
+	: > "${UPGRADE}/log"
+	echo running > "${UPGRADE}/state"
+	case "$(readlink "${BIN}/webterminal-ttyd")" in
+		"${DIST}"/*) ;;
+		*) failed "ttyd and tmux come with XigmaNAS, they are updated with it."; return 1 ;;
+	esac
+	step "Downloading..."
+	rm -rf "${DIST}.old"
+	cp -Rp "${DIST}" "${DIST}.old" || { failed "Cannot write in ${DIR}, nothing was changed."; return 1; }
+	cp -p "${DIR}/packages" "${DIST}.old/packages" 2>/dev/null
+	if ! (fetch_packages) >> "${UPGRADE}/log" 2>&1; then
+		rm -rf "${DIST}.old"
+		failed "The download failed, nothing was changed."
+		return 1
+	fi
+	step "Closing the terminals and using the new programs..."
+	close_terminals
+	unlink_files
+	link_files
+	if ! "${BIN}/webterminal-ttyd" --version > /dev/null 2>&1 || ! "${BIN}/webterminal-tmux" -V > /dev/null 2>&1; then
+		unlink_files
+		rm -rf "${DIST}"
+		mv "${DIST}.old" "${DIST}"
+		[ -f "${DIST}/packages" ] && mv "${DIST}/packages" "${DIR}/packages"
+		link_files
+		failed "The new programs do not start, the previous ones are back."
+		return 1
+	fi
+	rm -rf "${DIST}.old"
+	step "Packages updated."
+	echo "done" > "${UPGRADE}/state"
+	logger -t webterminal "packages updated"
+}
+
 # Deletes the folder of the extension, but only if it has nothing else in it.
 delete_folder() {
 	for _entry in "${DIR}"/* "${DIR}"/.[!.]*; do
 		[ -e "${_entry}" ] || continue
 		case "${_entry##*/}" in
-			.gitignore|.git|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|packages|lighttpd.conf|dist|download|gui|tests) ;;
+			.gitignore|.git|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|packages|lighttpd.conf|dist|dist.new|dist.old|download|gui|tests) ;;
 			*)
 				echo "webterminal-init: ${DIR} has other files (${_entry##*/}), it was not deleted" >&2
 				logger -t webterminal "${DIR} has other files, it was not deleted"
@@ -293,7 +330,12 @@ case "$1" in
 		fi
 		;;
 	boot) link_files; floating_on; report ;;
-	update) close_terminals; unlink_files; fetch_packages; link_files ;;
+	update)
+		update_packages
+		_status=$?
+		cat "${UPGRADE}/log"
+		exit ${_status}
+		;;
 	remove)
 		close_terminals
 		settings remove

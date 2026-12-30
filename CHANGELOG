@@ -3,7 +3,7 @@
 ==========================
 Version    Description
 
-1.2.1......The Maintenance tab shows the versions of ttyd and tmux, and the newest ones of FreeBSD, by rucko24.
+1.2.1......The Maintenance tab shows the versions of ttyd and tmux, and the newest ones of FreeBSD, with a button to update them, by rucko24.
 1.2.0......Update button with live progress, the buttons of the Maintenance tab work without loading the page again, by rucko24.
 1.1.3......Fix the settings panel of the terminal in the page of the extension, by rucko24.
 1.1.2......Clean up the code after the SonarQube and ShellCheck analysis, by rucko24.

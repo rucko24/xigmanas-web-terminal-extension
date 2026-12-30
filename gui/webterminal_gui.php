@@ -28,12 +28,12 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 		$reply = ['open' => count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: [])];
 	elseif($_POST['maintenance'] === 'uninstall'):
 		$detach(isset($_POST['delete_folder']) ? 'remove --delete-folder' : 'remove');
-	elseif($_POST['maintenance'] === 'upgrade'):
+	elseif($_POST['maintenance'] === 'upgrade' || $_POST['maintenance'] === 'packages'):
 		if(trim((string)@file_get_contents($upgrade . '/state')) !== 'running' || time() - (int)@filemtime($upgrade . '/log') > 120):
 			@unlink($upgrade . '/state');
 			@unlink($upgrade . '/log');
 			@unlink($upgrade . '/package.tar.gz');
-			$detach('upgrade');
+			$detach($_POST['maintenance'] === 'upgrade' ? 'upgrade' : 'update');
 		endif;
 	elseif($_POST['maintenance'] === 'versions'):
 		exec(escapeshellarg($script) . ' versions',$lines);
@@ -45,10 +45,17 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 		endforeach;
 	elseif($_POST['maintenance'] === 'status'):
 		clearstatcache();
+		$bytes = (int)@filesize($upgrade . '/package.tar.gz');
+		$download = dirname(__DIR__) . '/download';
+		if(is_dir($download)):
+			foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($download,FilesystemIterator::SKIP_DOTS)) as $file):
+				$bytes += $file->isFile() && !$file->isLink() ? $file->getSize() : 0;
+			endforeach;
+		endif;
 		$reply = [
 			'state' => trim((string)@file_get_contents($upgrade . '/state')),
 			'log' => (string)@file_get_contents($upgrade . '/log'),
-			'bytes' => (int)@filesize($upgrade . '/package.tar.gz')
+			'bytes' => $bytes
 		];
 	endif;
 	echo json_encode($reply,JSON_INVALID_UTF8_SUBSTITUTE);
@@ -172,10 +179,16 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 					Closes the terminals, removes the menu, the floating window, the start task and the line of the web server, and restarts the web server.<br>
 					<label><input type="checkbox" name="delete_folder" value="yes"> Also delete the folder of the extension</label>
 				</td></tr>
+				<tr><td class="celltag">Update packages</td><td class="celldata">
+					Gets the newest <code>ttyd</code>, <code>tmux</code> and their libraries from FreeBSD: the programs which run the terminal, not the extension.
+					It closes the open terminals and whatever runs in them. The WebGUI does not restart. If the new programs do not start, the previous ones come back.
+					The button is only active when FreeBSD has a newer version.
+				</td></tr>
 			</tbody>
 		</table>
 		<div id="submit">
 			<button type="submit" class="formbtn" data-webterminal-action="upgrade">Update</button>
+			<button type="submit" class="formbtn" data-webterminal-action="packages" disabled="disabled">Update packages</button>
 			<button type="submit" class="formbtn" data-webterminal-action="close">Close all terminals</button>
 			<button type="submit" class="formbtn" data-webterminal-action="uninstall">Uninstall</button>
 		</div>
@@ -216,8 +229,12 @@ $(function() {
 			return response.json();
 		});
 	};
+	var newer = false;
 	var busy = function(on) {
 		$('[data-webterminal-action]').prop('disabled',on);
+		if(!newer) {
+			$('[data-webterminal-action="packages"]').prop('disabled',true);
+		}
 	};
 	var failed = function() {
 		busy(false);
@@ -259,7 +276,7 @@ $(function() {
 		if(version.offered === '-') {
 			return text + ', could not ask FreeBSD for the newest one';
 		}
-		return version.offered === version.used ? text + ', up to date' : text + ', FreeBSD offers ' + version.offered + ': run the install command of the README';
+		return version.offered === version.used ? text + ', up to date' : text + ', FreeBSD offers ' + version.offered + ': use Update packages';
 	};
 	var asked = false;
 	var versions = function() {
@@ -268,6 +285,11 @@ $(function() {
 		}
 		asked = true;
 		var write = function(reply) {
+			newer = $.grep(Object.keys(reply),function(name) {
+				var version = reply[name];
+				return version.from === 'download' && version.offered !== '-' && version.offered !== version.used;
+			}).length > 0;
+			$('[data-webterminal-action="packages"]').prop('disabled',!newer);
 			$('[data-webterminal-version]').each(function() {
 				$(this).text(describe(reply[$(this).attr('data-webterminal-version')]));
 			});
@@ -284,9 +306,12 @@ $(function() {
 		if(action === 'uninstall' && !window.confirm('Uninstall Web Terminal?')) {
 			return;
 		}
+		if(action === 'packages' && !window.confirm('Update ttyd and tmux? The open terminals are closed.')) {
+			return;
+		}
 		busy(true);
 		ask(action).then(function(reply) {
-			if(action === 'upgrade') {
+			if(action === 'upgrade' || action === 'packages') {
 				say('Starting...');
 				follow(0);
 			} else if(action === 'close') {

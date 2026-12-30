@@ -108,6 +108,6 @@ test('the buttons of the maintenance tab have the look of XigmaNAS',function() u
 //	gui.css only styles submit and reset buttons
 	$page = $read('gui/webterminal_gui.php');
 	expect($page)->not->toContain('<button type="button" class="formbtn"')
-		->and(substr_count($page,'<button type="submit" class="formbtn" data-webterminal-action='))->toBe(3)
+		->and(substr_count($page,'<button type="submit" class="formbtn" data-webterminal-action='))->toBe(4)
 		->and($page)->toContain('event.preventDefault();');
 });
