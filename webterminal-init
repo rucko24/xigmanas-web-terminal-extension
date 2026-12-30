@@ -3,7 +3,7 @@
 # Web Terminal extension for XigmaNAS. Everything which has to survive a reboot stays
 # in the folder of this script, /usr/local is rebuilt by "boot" (embedded systems).
 #
-# webterminal-init install | boot | update | remove | conf
+# webterminal-init install | boot | update | remove [--delete-folder] | close | check | conf | guard
 
 DIR=$(cd "$(dirname "$(realpath "$0")")" && pwd)
 ROOT=${WT_ROOT:-}
@@ -162,6 +162,21 @@ close_terminals() {
 	sleep 2
 }
 
+# Deletes the folder of the extension, but only if it has nothing else in it.
+delete_folder() {
+	for _entry in "${DIR}"/* "${DIR}"/.[!.]*; do
+		[ -e "${_entry}" ] || continue
+		case "${_entry##*/}" in
+			.gitignore|.git|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|lighttpd.conf|dist|download|gui|tests) ;;
+			*)
+				echo "webterminal-init: ${DIR} has other files (${_entry##*/}), it was not deleted" >&2
+				logger -t webterminal "${DIR} has other files, it was not deleted"
+				return 1 ;;
+		esac
+	done
+	cd / && rm -rf "${DIR}"
+}
+
 settings() {
 	env WT_ACTION="$1" WT_DIR="${DIR}" php-cgi -q "${DIR}/postinit.php" || die "the settings could not be saved"
 }
@@ -196,9 +211,13 @@ case "$1" in
 		service lighttpd restart
 		rm -f "${WWW}/webterminal-inject.php"
 		echo "Removed."
+		if [ "$2" = "--delete-folder" ]; then
+			delete_folder
+		fi
 		;;
+	close) close_terminals ;;
 	check) check ;;
 	conf) lighttpd_conf ;;
 	guard) guard ;;
-	*) die "usage: webterminal-init install|boot|update|remove|check|conf|guard" ;;
+	*) die "usage: webterminal-init install|boot|update|remove [--delete-folder]|close|check|conf|guard" ;;
 esac

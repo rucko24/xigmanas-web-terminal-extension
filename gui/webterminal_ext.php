@@ -6,8 +6,31 @@ require_once __DIR__ . '/webterminal-lib.inc';
 use common\session;
 use webterminal_ext\WebTerminal;
 
+$script = dirname(__DIR__) . '/webterminal-init';
+$removed = false;
+//	the buttons of the maintenance tab, auth.inc checks the request
+if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
+	if(!session::is_admin()):
+		http_response_code(403);
+		exit;
+	endif;
+	switch($_POST['maintenance']):
+		case 'close':
+			mwexec(escapeshellarg($script) . ' close');
+			header('Location: webterminal_ext.php#maintenance');
+			exit;
+		case 'uninstall':
+			$delete = isset($_POST['delete_folder']) ? ' --delete-folder' : '';
+//			it restarts this web server: run it on its own, after this page has been sent
+			$command = sprintf('sleep 3; /bin/sh %s remove%s',escapeshellarg($script),$delete);
+			exec(sprintf('/usr/sbin/daemon -f /bin/sh -c %s < /dev/null > /dev/null 2>&1',escapeshellarg($command)));
+			$removed = true;
+			break;
+	endswitch;
+endif;
+
 //	POST requests open and close the terminals for webterminal.js, auth.inc checks them
-if($_SERVER['REQUEST_METHOD'] === 'POST'):
+if($_SERVER['REQUEST_METHOD'] === 'POST' && !$removed):
 	header('Content-Type: application/json');
 	header('Cache-Control: no-store');
 	if(!WebTerminal::available()):
@@ -49,22 +72,41 @@ $version = trim((string)@file_get_contents(dirname(__DIR__) . '/version'));
 $asset = fn(string $file) : string => '/ext/webterminal/' . $file . '?v=' . rawurlencode($version);
 $pgtitle = [gettext('Extensions'),'Web Terminal'];
 include 'fbegin.inc';
+if($removed):
 ?>
 <table id="area_data"><tbody><tr><td id="area_data_frame">
+	<p>Web Terminal is being removed, the web server restarts. In a few seconds the start page opens.</p>
+</td></tr></tbody></table>
+<script>setTimeout(function() { window.location.href = 'index.php'; },20000);</script>
 <?php
-exec(escapeshellarg(dirname(__DIR__) . '/webterminal-init') . ' check',$problems);
-foreach($problems as $problem):
-	print_warning_box($problem);
-endforeach;
+	include 'fend.inc';
+	exit;
+endif;
+$problems = [];
+exec(escapeshellarg($script) . ' check',$problems);
+$h = fn(string $text) : string => htmlspecialchars($text,ENT_QUOTES);
+$ttyd = (string)@readlink('/usr/local/bin/webterminal-ttyd');
+$open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 ?>
+<table id="area_navigator"><tbody><tr><td class="tabnavtbl">
+	<ul id="tabnav">
+		<li class="tabact"><a href="#terminal" data-webterminal-tab="terminal"><span>Terminal</span></a></li>
+		<li class="tabinact"><a href="#maintenance" data-webterminal-tab="maintenance"><span>Maintenance</span></a></li>
+	</ul>
+</td></tr></tbody></table>
+<table id="area_data"><tbody><tr><td id="area_data_frame">
+<?php foreach($problems as $problem):?>
+<?php print_warning_box($problem);?>
+<?php endforeach;?>
+<div id="webterminal_tab_terminal">
 <?php if(!WebTerminal::available()):?>
 	<p>The terminal is only for administrators. If you are one, run <code>webterminal-init install</code> again.</p>
 <?php else:?>
-	<meta name="webterminal-ext" content="<?=htmlspecialchars(WebTerminal::settings(),ENT_QUOTES);?>">
+	<meta name="webterminal-ext" content="<?=$h(WebTerminal::settings());?>">
 	<link href="<?=$asset('css/webterminal.css');?>" rel="stylesheet" type="text/css">
 	<style>
 		#webterminal_ext_bar .webterminal-panel { top: calc(100% + 0.6rem); right: 0; bottom: auto; max-height: 75vh; }
-		#webterminal_ext_host { display: flex; flex-direction: column; height: calc(100vh - 16rem); min-height: 20rem; }
+		#webterminal_ext_host { display: flex; flex-direction: column; height: calc(100vh - 19rem); min-height: 20rem; }
 	</style>
 	<div id="webterminal_ext_bar"></div>
 	<div id="webterminal_ext_host" data-webterminal-ext="webterminal_ext_bar"></div>
@@ -75,7 +117,58 @@ endforeach;
 	});
 	</script>
 <?php endif;?>
-	<p>Web Terminal <?=htmlspecialchars($version);?></p>
+</div>
+<div id="webterminal_tab_maintenance" hidden="hidden">
+	<form action="webterminal_ext.php" method="post" name="iform" id="iform">
+		<table class="area_data_settings">
+			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
+			<thead><?php html_titleline2('Web Terminal',2);?></thead>
+			<tbody>
+				<tr><td class="celltag">Version</td><td class="celldata"><?=$h($version);?></td></tr>
+				<tr><td class="celltag">Folder</td><td class="celldata"><?=$h(dirname(__DIR__));?></td></tr>
+				<tr><td class="celltag">Status</td><td class="celldata"><?=$problems === [] ? 'All is well' : $h(implode(' ',$problems));?></td></tr>
+				<tr><td class="celltag">ttyd</td><td class="celldata"><?=$h($ttyd === '' ? '-' : $ttyd);?></td></tr>
+				<tr><td class="celltag">Open terminals</td><td class="celldata"><?=$open;?></td></tr>
+				<tr><td class="celltag">Update</td><td class="celldata">Run the install command of the <a href="https://github.com/rucko24/xigmanas-webterminal#install" target="_blank" rel="noopener noreferrer">README</a> again.</td></tr>
+			</tbody>
+		</table>
+		<div id="submit">
+			<button type="submit" class="formbtn" name="maintenance" value="close">Close all terminals</button>
+		</div>
+		<table class="area_data_settings">
+			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
+			<thead><?php html_titleline2('Uninstall',2);?></thead>
+			<tbody>
+				<tr><td class="celltag">Uninstall</td><td class="celldata">
+					Closes the terminals, removes the menu, the floating window, the start task and the line of the web server, and restarts the web server.<br>
+					<label><input type="checkbox" name="delete_folder" value="yes"> Also delete the folder of the extension</label>
+				</td></tr>
+			</tbody>
+		</table>
+		<div id="submit">
+			<button type="submit" class="formbtn" name="maintenance" value="uninstall" onclick="return confirm('Uninstall Web Terminal?');">Uninstall</button>
+		</div>
+<?php include 'formend.inc';?>
+	</form>
+</div>
+<script>
+//	the tabs change without loading the page again, the terminal stays connected
+$(function() {
+	var show = function(name) {
+		$('[data-webterminal-tab]').each(function() {
+			var mine = $(this).attr('data-webterminal-tab') === name;
+			$(this).parent().toggleClass('tabact',mine).toggleClass('tabinact',!mine);
+			$('#webterminal_tab_' + $(this).attr('data-webterminal-tab')).prop('hidden',!mine);
+		});
+	};
+	$('[data-webterminal-tab]').on('click',function(event) {
+		event.preventDefault();
+		history.replaceState(null,'','#' + $(this).attr('data-webterminal-tab'));
+		show($(this).attr('data-webterminal-tab'));
+	});
+	show(window.location.hash === '#maintenance' ? 'maintenance' : 'terminal');
+});
+</script>
 </td></tr></tbody></table>
 <?php
 include 'fend.inc';

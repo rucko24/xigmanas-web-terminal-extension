@@ -44,3 +44,24 @@ test('the newest entry of the changelog is the one of the version',function() us
 	preg_match('/^(\d+\.\d+\.\d+)\.{3}/m',$read('CHANGELOG'),$newest);
 	expect($newest[1])->toBe(trim($read('version')));
 });
+
+test('the folder is deleted only when it has nothing else',function() use ($root) {
+	$script = file_get_contents($root . '/webterminal-init');
+	preg_match('/^delete_folder\(\) \{.*?^\}/ms',$script,$function);
+	foreach([true,false] as $other):
+		$dir = sys_get_temp_dir() . '/wt-' . uniqid();
+		mkdir($dir . '/gui',0700,true);
+		touch($dir . '/webterminal-init');
+		touch($dir . '/.gitignore');
+		if($other):
+			touch($dir . '/my-photos.jpg');
+		endif;
+		shell_exec('DIR=' . escapeshellarg($dir) . ' sh -c ' . escapeshellarg('logger() { :; }; ' . $function[0] . "\ndelete_folder") . ' 2>&1');
+		expect(is_dir($dir))->toBe($other);
+		if($other):
+			array_map('unlink',[$dir . '/my-photos.jpg',$dir . '/webterminal-init',$dir . '/.gitignore']);
+			rmdir($dir . '/gui');
+			rmdir($dir);
+		endif;
+	endforeach;
+});
