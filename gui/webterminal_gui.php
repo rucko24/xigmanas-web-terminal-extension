@@ -69,7 +69,8 @@ endif;
 $jail = $_GET['jail'] ?? '';
 $jail = is_string($jail) && in_array($jail,WebTerminal::jails(),true) ? $jail : '';
 $version = trim((string)@file_get_contents(dirname(__DIR__) . '/version'));
-$asset = fn(string $file) : string => '/ext/webterminal/' . $file . '?v=' . rawurlencode($version);
+//	the address changes with the file, the browser does not keep an old script
+$asset = fn(string $file) : string => '/ext/webterminal/' . $file . '?v=' . (int)@filemtime(__DIR__ . '/ext/webterminal/' . $file);
 $pgtitle = [gettext('Extensions'),'Web Terminal'];
 include 'fbegin.inc';
 if($removed):

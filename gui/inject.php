@@ -33,10 +33,11 @@ function terminal_head(): string {
 			return '';
 		endif;
 	endforeach;
-	$version = rawurlencode(trim((string)@file_get_contents(dirname(__DIR__) . '/version')));
+//	the address changes with the file, the browser does not keep an old script
+	$asset = fn(string $file) : string => '/ext/webterminal/' . $file . '?v=' . (int)@filemtime(__DIR__ . '/ext/webterminal/' . $file);
 	return sprintf('<meta name="webterminal-ext" content="%s">',htmlspecialchars(WebTerminal::settings(),ENT_QUOTES))
-		. sprintf('<link href="/ext/webterminal/css/webterminal.css?v=%s" rel="stylesheet" type="text/css">',$version)
-		. sprintf('<script src="/ext/webterminal/js/webterminal.js?v=%s"></script>',$version);
+		. sprintf('<link href="%s" rel="stylesheet" type="text/css">',$asset('css/webterminal.css'))
+		. sprintf('<script src="%s"></script>',$asset('js/webterminal.js'));
 }
 
 require_once __DIR__ . '/webterminal-lib.inc';
