@@ -1,1 +1,1 @@
-<a href="webterminal_ext.php">Web Terminal</a>
+<a href="webterminal_gui.php">Web Terminal</a>

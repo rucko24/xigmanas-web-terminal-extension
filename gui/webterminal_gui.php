@@ -17,7 +17,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 	switch($_POST['maintenance']):
 		case 'close':
 			mwexec(escapeshellarg($script) . ' close');
-			header('Location: webterminal_ext.php#maintenance');
+			header('Location: webterminal_gui.php#maintenance');
 			exit;
 		case 'uninstall':
 			$delete = isset($_POST['delete_folder']) ? ' --delete-folder' : '';
@@ -129,7 +129,7 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 <?php endif;?>
 </div>
 <div id="webterminal_tab_maintenance" hidden="hidden">
-	<form action="webterminal_ext.php" method="post" name="iform" id="iform">
+	<form action="webterminal_gui.php" method="post" name="iform" id="iform">
 		<table class="area_data_settings">
 			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
 			<thead><?php html_titleline2('Web Terminal',2);?></thead>

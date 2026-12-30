@@ -34,7 +34,7 @@
 /*
 	Terminal in a dock at the bottom of the page.
 	webterminal.open() opens a shell of the server, webterminal.open({ jail: "name" }) one of a
-	running jail. The page asks webterminal_ext.php for a terminal and shows it in a frame.
+	running jail. The page asks webterminal_gui.php for a terminal and shows it in a frame.
 	There is a tab for each terminal, the ones which are not shown go on running.
 */
 (function($) {
@@ -730,7 +730,7 @@
 	};
 
 	var ask = function(data) {
-		return $.ajax({ url: "/webterminal_ext.php", method: "POST", dataType: "json", data: $.extend({ authtoken: settings.token }, data) });
+		return $.ajax({ url: "/webterminal_gui.php", method: "POST", dataType: "json", data: $.extend({ authtoken: settings.token }, data) });
 	};
 
 //	the message takes the place of the terminals, or the one of the terminal of a tab

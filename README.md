@@ -32,7 +32,7 @@ tabs. Alt+Shift+C opens and minimizes it. For this the extension writes `.user.i
 The installation restarts the web server of the WebGUI. It adds one start task and one line in the
 auxiliary parameters of System > General Setup.
 
-`webterminal_ext.php?jail=name` opens a terminal of a running jail.
+`webterminal_gui.php?jail=name` opens a terminal of a running jail.
 
 While XigmaNAS still includes `ttyd` and `tmux`, the extension uses them. It downloads its own
 copies too, and uses those when XigmaNAS has none.

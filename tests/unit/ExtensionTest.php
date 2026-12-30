@@ -65,3 +65,10 @@ test('the folder is deleted only when it has nothing else',function() use ($root
 		endif;
 	endforeach;
 });
+
+test('the menu, the script and the installer use the page which exists',function() use ($root,$read) {
+	expect(is_file($root . '/gui/webterminal_gui.php'))->toBeTrue()
+		->and($read('gui/ext/webterminal/menu.inc'))->toContain('"webterminal_gui.php"')
+		->and($read('gui/ext/webterminal/js/webterminal.js'))->toContain('"/webterminal_gui.php"')
+		->and($read('webterminal-init'))->toContain('"${WWW}/webterminal_gui.php"');
+});

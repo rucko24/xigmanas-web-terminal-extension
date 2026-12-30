@@ -51,8 +51,10 @@ fetch_packages() {
 }
 
 link_files() {
+	# the page had another name up to 1.1.0
+	rm -f "${WWW}/webterminal_ext.php" "${DIR}/gui/webterminal_ext.php"
 	mkdir -p "${WWW}/ext" "${BIN}" "${LIB}"
-	ln -sfn "${DIR}/gui/webterminal_ext.php" "${WWW}/webterminal_ext.php"
+	ln -sfn "${DIR}/gui/webterminal_gui.php" "${WWW}/webterminal_gui.php"
 	ln -sfn "${DIR}/gui/ext/webterminal" "${WWW}/ext/webterminal"
 	# While XigmaNAS still has ttyd and tmux, use them: its libraries do not match the downloaded ones.
 	if [ -x "${BIN}/ttyd" ] && [ -x "${ROOT}/bin/tmux" ]; then
@@ -73,7 +75,7 @@ link_files() {
 }
 
 unlink_files() {
-	rm -f "${WWW}/webterminal_ext.php" "${WWW}/ext/webterminal" "${BIN}/webterminal-ttyd" "${BIN}/webterminal-tmux"
+	rm -f "${WWW}/webterminal_gui.php" "${WWW}/ext/webterminal" "${BIN}/webterminal-ttyd" "${BIN}/webterminal-tmux"
 	if [ -f "${DIR}/libs" ]; then
 		while read -r _name; do
 			[ -L "${_name}" ] && rm -f "${_name}"
