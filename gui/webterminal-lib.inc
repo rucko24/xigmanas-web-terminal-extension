@@ -39,6 +39,18 @@ namespace webterminal_ext;
 
 use common\session;
 
+//	the extension has its own catalogue, the one of XigmaNAS stays as it is
+bindtextdomain('webterminal',dirname(__DIR__) . '/locale-webterminal');
+bind_textdomain_codeset('webterminal','UTF-8');
+
+/**
+ *	Translation of a text of the extension, the one of XigmaNAS if the extension has none.
+ */
+function t(string $text): string {
+	$own = dgettext('webterminal',$text);
+	return $own === $text ? gettext($text) : $own;
+}
+
 /**
  *	Interactive terminals of the WebGUI.
  *
@@ -84,45 +96,45 @@ class WebTerminal {
 		return json_encode([
 			'token' => session::get_authtoken(),
 			'text' => [
-				'terminal' => gettext('Terminal'),
-				'newtab' => gettext('New terminal'),
-				'search' => gettext('Search'),
-				'previous' => gettext('Previous'),
-				'next' => gettext('Next'),
-				'minimize' => gettext('Minimize'),
-				'maximize' => gettext('Maximize'),
-				'restore' => gettext('Restore'),
-				'float' => gettext('Floating window'),
-				'dock' => gettext('Dock window'),
-				'fullscreen' => gettext('Full screen'),
-				'leavefullscreen' => gettext('Exit full screen'),
-				'stop' => gettext('Stop'),
-				'copy' => gettext('Copy'),
-				'download' => gettext('Download as text'),
-				'close' => gettext('Close'),
-				'confirm' => gettext('Close the terminal? Anything still running in it will be stopped.'),
-				'error' => gettext('Unable to open the terminal.'),
-				'shortcut' => gettext('Keyboard shortcut to open or minimize the terminal.'),
-				'change' => gettext('Click here, then press the keys you want. Esc keeps the current shortcut, Del removes it.'),
-				'press' => gettext('Press the new shortcut'),
-				'noshortcut' => gettext('No shortcut'),
-				'keys' => gettext('Keyboard shortcut'),
-				'settings' => gettext('Terminal settings'),
-				'font' => gettext('Font'),
-				'devicefont' => gettext('Font of this device'),
-				'size' => gettext('Font size'),
-				'defaultsize' => gettext('Reset to default size'),
-				'wheel' => gettext('You can also hold Ctrl and scroll to change it.'),
-				'theme' => gettext('Theme'),
-				'auto' => gettext('Match system'),
-				'light' => gettext('Light'),
-				'dark' => gettext('Dark'),
-				'colours' => gettext('Colors'),
-				'readonly' => gettext('Read only'),
-				'readonlyhint' => gettext('The terminal ignores anything you type or paste. This helps prevent accidents; it is not a security feature.'),
-				'ctrl' => gettext('Ctrl'),
-				'shift' => gettext('Shift'),
-				'many' => gettext('There are already too many terminals open.')
+				'terminal' => t('Terminal'),
+				'newtab' => t('New terminal'),
+				'search' => t('Search'),
+				'previous' => t('Previous'),
+				'next' => t('Next'),
+				'minimize' => t('Minimize'),
+				'maximize' => t('Maximize'),
+				'restore' => t('Restore'),
+				'float' => t('Floating window'),
+				'dock' => t('Dock window'),
+				'fullscreen' => t('Full screen'),
+				'leavefullscreen' => t('Exit full screen'),
+				'stop' => t('Stop'),
+				'copy' => t('Copy'),
+				'download' => t('Download as text'),
+				'close' => t('Close'),
+				'confirm' => t('Close the terminal? Anything still running in it will be stopped.'),
+				'error' => t('Unable to open the terminal.'),
+				'shortcut' => t('Keyboard shortcut to open or minimize the terminal.'),
+				'change' => t('Click here, then press the keys you want. Esc keeps the current shortcut, Del removes it.'),
+				'press' => t('Press the new shortcut'),
+				'noshortcut' => t('No shortcut'),
+				'keys' => t('Keyboard shortcut'),
+				'settings' => t('Terminal settings'),
+				'font' => t('Font'),
+				'devicefont' => t('Font of this device'),
+				'size' => t('Font size'),
+				'defaultsize' => t('Reset to default size'),
+				'wheel' => t('You can also hold Ctrl and scroll to change it.'),
+				'theme' => t('Theme'),
+				'auto' => t('Match system'),
+				'light' => t('Light'),
+				'dark' => t('Dark'),
+				'colours' => t('Colors'),
+				'readonly' => t('Read only'),
+				'readonlyhint' => t('The terminal ignores anything you type or paste. This helps prevent accidents; it is not a security feature.'),
+				'ctrl' => t('Ctrl'),
+				'shift' => t('Shift'),
+				'many' => t('There are already too many terminals open.')
 			]
 		],JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 	}

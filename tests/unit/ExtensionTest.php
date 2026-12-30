@@ -135,3 +135,26 @@ test('everything which GitHub puts in the folder can be deleted with it',functio
 	$entries = array_unique(array_map(fn(string $file) : string => explode('/',$file)[0],$files));
 	expect(array_values(array_diff($entries,explode('|',$allowed[1]))))->toBe([]);
 });
+
+test('every text of the pages is translated and the compiled catalogues are up to date',function() use ($root,$read) {
+	preg_match_all("/(?<![\\w>])t\\('((?:[^'\\\\]|\\\\.)*)'\\)/",$read('gui/webterminal-lib.inc') . $read('gui/webterminal_gui.php'),$used);
+	preg_match('/\\$messages = \\[(.*?)\\];/s',$read('gui/webterminal_gui.php'),$list);
+	preg_match_all("/'([^']+)',/",$list[1],$script);
+	$texts = array_unique(array_merge($used[1],$script[1]));
+	expect(count($texts))->toBeGreaterThan(60);
+	foreach(['es','fr'] as $language):
+		$mo = file_get_contents("$root/locale-webterminal/$language/LC_MESSAGES/webterminal.mo");
+		$count = unpack('V',$mo,8)[1];
+		$catalogue = [];
+		for($i = 0;$i < $count;$i++):
+			[,$length,$offset] = unpack('V2',$mo,28 + 8 * $i);
+			[,$size,$position] = unpack('V2',$mo,28 + 8 * $count + 8 * $i);
+			$catalogue[substr($mo,$offset,$length)] = substr($mo,$position,$size);
+		endfor;
+		$po = $read("locale-webterminal/$language/LC_MESSAGES/webterminal.po");
+		foreach($texts as $text):
+			expect($catalogue)->toHaveKey($text);
+			expect($po)->toContain('msgstr ' . json_encode($catalogue[$text],JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+		endforeach;
+	endforeach;
+});

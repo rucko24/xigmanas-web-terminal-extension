@@ -1,6 +1,6 @@
 # Web Terminal extension for XigmaNAS
 
-Version 1.2.4. A terminal of the NAS, or of a running jail, in the browser: tabs, search, themes.
+Version 1.3.0. A terminal of the NAS, or of a running jail, in the browser: tabs, search, themes.
 
 ## Requirements
 
@@ -36,6 +36,12 @@ auxiliary parameters of System > General Setup.
 
 While XigmaNAS still includes `ttyd` and `tmux`, the extension uses them. It downloads its own
 copies too, and uses those when XigmaNAS has none.
+
+## Translations
+
+The texts are in `locale-webterminal/<language>/LC_MESSAGES/webterminal.po`, now in Spanish and
+French. After changing one, or adding a language, run `python3 locale-webterminal/compile.py` to write
+the `.mo` files.
 
 ## Maintenance
 

@@ -194,6 +194,14 @@ versions() {
 	done
 }
 
+# The translations of a new version. "refresh" does it, so that it also happens when the version which
+# is being replaced did not know about them.
+copy_translations() {
+	[ -d "${UPGRADE}/new/locale-webterminal" ] || return 0
+	rm -rf "${DIR}/locale-webterminal"
+	cp -R "${UPGRADE}/new/locale-webterminal" "${DIR}/locale-webterminal"
+}
+
 step() {
 	echo "$1" >> "${UPGRADE}/log"
 }
@@ -296,7 +304,7 @@ delete_folder() {
 	for _entry in "${DIR}"/* "${DIR}"/.[!.]*; do
 		[ -e "${_entry}" ] || continue
 		case "${_entry##*/}" in
-			.gitignore|.git|sonar-project.properties|xigmanas-webterminal.iml|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|packages|lighttpd.conf|dist|dist.new|dist.old|download|gui|tests) ;;
+			.gitignore|.git|sonar-project.properties|xigmanas-webterminal.iml|locale-webterminal|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|packages|lighttpd.conf|dist|dist.new|dist.old|download|gui|tests) ;;
 			*)
 				echo "webterminal-init: ${DIR} has other files (${_entry##*/}), it was not deleted" >&2
 				logger -t webterminal "${DIR} has other files, it was not deleted"
@@ -352,7 +360,7 @@ case "$1" in
 	close) close_terminals ;;
 	upgrade) upgrade ;;
 	versions) versions ;;
-	refresh) link_files; floating_on; settings add ;;
+	refresh) copy_translations; link_files; floating_on; settings add ;;
 	check) check ;;
 	conf) lighttpd_conf ;;
 	guard) guard ;;

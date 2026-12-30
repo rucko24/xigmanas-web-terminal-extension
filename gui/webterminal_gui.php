@@ -5,6 +5,7 @@ require_once __DIR__ . '/webterminal-lib.inc';
 
 use common\session;
 use webterminal_ext\WebTerminal;
+use function webterminal_ext\t;
 
 $script = dirname(__DIR__) . '/webterminal-init';
 //	the folder where "webterminal-init upgrade" tells how far it is
@@ -116,11 +117,26 @@ exec(escapeshellarg($script) . ' check',$problems);
 $h = fn(string $text) : string => htmlspecialchars($text,ENT_QUOTES);
 $ttyd = (string)@readlink('/usr/local/bin/webterminal-ttyd');
 $open = WebTerminal::running();
+//	texts which the script of the maintenance tab writes
+$messages = [
+	'Starting...',
+	'No answer from the server, load the page again.',
+	'Unknown',
+	'%s, comes with XigmaNAS and is updated with it',
+	'%s, could not ask FreeBSD for the newest one',
+	'%s, up to date',
+	'%s, FreeBSD offers %s: use Update packages',
+	'All is well',
+	'Checking...',
+	'Uninstall Web Terminal?',
+	'Update ttyd and tmux? The open terminals are closed.',
+	'Web Terminal is being removed, the web server restarts. In a few seconds the start page opens.',
+];
 ?>
 <table role="presentation" id="area_navigator"><tbody><tr><td class="tabnavtbl">
 	<ul id="tabnav">
-		<li class="tabact"><a href="#terminal" data-webterminal-tab="terminal"><span>Terminal</span></a></li>
-		<li class="tabinact"><a href="#maintenance" data-webterminal-tab="maintenance"><span>Maintenance</span></a></li>
+		<li class="tabact"><a href="#terminal" data-webterminal-tab="terminal"><span><?=$h(t('Terminal'));?></span></a></li>
+		<li class="tabinact"><a href="#maintenance" data-webterminal-tab="maintenance"><span><?=$h(t('Maintenance'));?></span></a></li>
 	</ul>
 </td></tr></tbody></table>
 <table role="presentation" id="area_data"><tbody><tr><td id="area_data_frame">
@@ -129,7 +145,7 @@ $open = WebTerminal::running();
 <?php endforeach;?>
 <div id="webterminal_tab_terminal">
 <?php if(!WebTerminal::available()):?>
-	<p>The terminal is only for administrators. If you are one, run <code>webterminal-init install</code> again.</p>
+	<p><?=$h(t('The terminal is only for administrators. If you are one, run webterminal-init install again.'));?></p>
 <?php else:?>
 	<meta name="webterminal-ext" content="<?=$h(WebTerminal::settings());?>">
 	<link href="<?=$asset('css/webterminal.css');?>" rel="stylesheet" type="text/css">
@@ -179,41 +195,41 @@ $open = WebTerminal::running();
 			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
 			<thead><?php html_titleline2('Web Terminal',2);?></thead>
 			<tbody>
-				<tr><td class="celltag">Version</td><td class="celldata"><?=$h($version);?></td></tr>
-				<tr><td class="celltag">Folder</td><td class="celldata"><?=$h(dirname(__DIR__));?></td></tr>
-				<tr><td class="celltag">Status</td><td class="celldata" id="webterminal_status"><?=$problems === [] ? 'All is well' : $h(implode(' ',$problems));?></td></tr>
-				<tr><td class="celltag">ttyd</td><td class="celldata"><span data-webterminal-version="ttyd">Checking...</span><br><?=$h($ttyd === '' ? '-' : $ttyd);?></td></tr>
-				<tr><td class="celltag">tmux</td><td class="celldata"><span data-webterminal-version="tmux">Checking...</span></td></tr>
+				<tr><td class="celltag"><?=$h(t('Version'));?></td><td class="celldata"><?=$h($version);?></td></tr>
+				<tr><td class="celltag"><?=$h(t('Folder'));?></td><td class="celldata"><?=$h(dirname(__DIR__));?></td></tr>
+				<tr><td class="celltag"><?=$h(t('Status'));?></td><td class="celldata" id="webterminal_status"><?=$h($problems === [] ? t('All is well') : implode(' ',$problems));?></td></tr>
+				<tr><td class="celltag">ttyd</td><td class="celldata"><span data-webterminal-version="ttyd"><?=$h(t('Checking...'));?></span><br><?=$h($ttyd === '' ? '-' : $ttyd);?></td></tr>
+				<tr><td class="celltag">tmux</td><td class="celldata"><span data-webterminal-version="tmux"><?=$h(t('Checking...'));?></span></td></tr>
 				<tr><td class="celltag"></td><td class="celldata">
-					<button type="submit" class="formbtn" data-webterminal-action="refresh">Refresh</button>
+					<button type="submit" class="formbtn" data-webterminal-action="refresh"><?=$h(t('Refresh'));?></button>
 				</td></tr>
-				<tr><td class="celltag">Open terminals</td><td class="celldata" id="webterminal_open"><?=$open;?></td></tr>
-				<tr><td class="celltag">Update</td><td class="celldata">
-					Gets the newest version from GitHub. The open terminals stay open.
+				<tr><td class="celltag"><?=$h(t('Open terminals'));?></td><td class="celldata" id="webterminal_open"><?=$open;?></td></tr>
+				<tr><td class="celltag"><?=$h(t('Update'));?></td><td class="celldata">
+					<?=$h(t('Gets the newest version from GitHub. The open terminals stay open.'));?>
 					<pre id="webterminal_progress" hidden="hidden"></pre>
 				</td></tr>
 			</tbody>
 		</table>
 		<table role="presentation" class="area_data_settings">
 			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
-			<thead><?php html_titleline2('Uninstall',2);?></thead>
+			<thead><?php html_titleline2(t('Uninstall'),2);?></thead>
 			<tbody>
-				<tr><td class="celltag">Uninstall</td><td class="celldata">
-					Closes the terminals, removes the menu, the floating window, the start task and the line of the web server, and restarts the web server.<br>
-					<label><input type="checkbox" name="delete_folder" value="yes"> Also delete the folder of the extension</label>
+				<tr><td class="celltag"><?=$h(t('Uninstall'));?></td><td class="celldata">
+					<?=$h(t('Closes the terminals, removes the menu, the floating window, the start task and the line of the web server, and restarts the web server.'));?><br>
+					<label><input type="checkbox" name="delete_folder" value="yes"> <?=$h(t('Also delete the folder of the extension'));?></label>
 				</td></tr>
-				<tr><td class="celltag">Update packages</td><td class="celldata">
-					Gets the newest <code>ttyd</code>, <code>tmux</code> and their libraries from FreeBSD: the programs which run the terminal, not the extension.
-					It closes the open terminals and whatever runs in them. The WebGUI does not restart. If the new programs do not start, the previous ones come back.
-					The button is only active when FreeBSD has a newer version.
+				<tr><td class="celltag"><?=$h(t('Update packages'));?></td><td class="celldata">
+					<?=$h(t('Gets the newest ttyd, tmux and their libraries from FreeBSD: the programs which run the terminal, not the extension.'));?>
+					<?=$h(t('It closes the open terminals and whatever runs in them. The WebGUI does not restart. If the new programs do not start, the previous ones come back.'));?>
+					<?=$h(t('The button is only active when FreeBSD has a newer version.'));?>
 				</td></tr>
 			</tbody>
 		</table>
 		<div id="submit">
-			<button type="submit" class="formbtn" data-webterminal-action="upgrade">Update</button>
-			<button type="submit" class="formbtn" data-webterminal-action="packages" disabled="disabled">Update packages</button>
-			<button type="submit" class="formbtn" data-webterminal-action="close">Close all terminals</button>
-			<button type="submit" class="formbtn" data-webterminal-action="uninstall">Uninstall</button>
+			<button type="submit" class="formbtn" data-webterminal-action="upgrade"><?=$h(t('Update'));?></button>
+			<button type="submit" class="formbtn" data-webterminal-action="packages" disabled="disabled"><?=$h(t('Update packages'));?></button>
+			<button type="submit" class="formbtn" data-webterminal-action="close"><?=$h(t('Close all terminals'));?></button>
+			<button type="submit" class="formbtn" data-webterminal-action="uninstall"><?=$h(t('Uninstall'));?></button>
 		</div>
 <?php include_once 'formend.inc';?>
 	</form>
@@ -221,6 +237,7 @@ $open = WebTerminal::running();
 <script>
 //	the tabs change without loading the page again, the terminal stays connected
 $(function() {
+	var texts = <?=json_encode(array_map('webterminal_ext\t',array_combine($messages,$messages)),JSON_HEX_TAG | JSON_UNESCAPED_UNICODE);?>;
 	var show = function(name) {
 		$('[data-webterminal-tab]').each(function() {
 			var mine = $(this).attr('data-webterminal-tab') === name;
@@ -261,14 +278,14 @@ $(function() {
 	};
 	var failed = function() {
 		busy(false);
-		say('No answer from the server, load the page again.');
+		say(texts['No answer from the server, load the page again.']);
 	};
 //	the web server may restart during an update: try again for a while
 	var follow = function(misses) {
 		setTimeout(function() {
 			ask('status').then(function(status) {
 				var size = status.bytes > 0 ? ' (' + Math.ceil(status.bytes / 1024) + ' KB)' : '';
-				say((status.log || 'Starting...').replace('Downloading...','Downloading...' + size));
+				say((status.log || texts['Starting...']).replace('Downloading...','Downloading...' + size));
 				if(status.state === 'done') {
 					setTimeout(function() { window.location.reload(); },4000);
 				} else if(status.state === 'current' || status.state === 'error') {
@@ -290,16 +307,16 @@ $(function() {
 //	versions of ttyd and tmux, asked when the tab is opened: pkg can take a moment
 	var describe = function(version) {
 		if(!version || version.used === '-') {
-			return 'Unknown';
+			return texts['Unknown'];
 		}
 		var text = version.used;
 		if(version.from === 'system') {
-			return text + ', comes with XigmaNAS and is updated with it';
+			return texts['%s, comes with XigmaNAS and is updated with it'].replace('%s',text);
 		}
 		if(version.offered === '-') {
-			return text + ', could not ask FreeBSD for the newest one';
+			return texts['%s, could not ask FreeBSD for the newest one'].replace('%s',text);
 		}
-		return version.offered === version.used ? text + ', up to date' : text + ', FreeBSD offers ' + version.offered + ': use Update packages';
+		return version.offered === version.used ? texts['%s, up to date'].replace('%s',text) : texts['%s, FreeBSD offers %s: use Update packages'].replace('%s',text).replace('%s',version.offered);
 	};
 	var asked = false;
 	var versions = function() {
@@ -314,7 +331,7 @@ $(function() {
 			}).length > 0;
 			$('[data-webterminal-action="packages"]').prop('disabled',!newer);
 			if(reply.problems) {
-				$('#webterminal_status').text(reply.problems.length === 0 ? 'All is well' : reply.problems.join(' '));
+				$('#webterminal_status').text(reply.problems.length === 0 ? texts['All is well'] : reply.problems.join(' '));
 			}
 			$('[data-webterminal-version]').each(function() {
 				$(this).text(describe(reply[$(this).attr('data-webterminal-version')]));
@@ -347,29 +364,29 @@ $(function() {
 //		only what can change is asked again, not the whole page
 		if(action === 'refresh') {
 			var button = $(this).prop('disabled',true);
-			$('[data-webterminal-version]').text('Checking...');
-			$('#webterminal_status').text('Checking...');
+			$('[data-webterminal-version]').text(texts['Checking...']);
+			$('#webterminal_status').text(texts['Checking...']);
 			asked = false;
 			count();
 			versions().then(function() { button.prop('disabled',false); });
 			return;
 		}
-		if(action === 'uninstall' && !window.confirm('Uninstall Web Terminal?')) {
+		if(action === 'uninstall' && !window.confirm(texts['Uninstall Web Terminal?'])) {
 			return;
 		}
-		if(action === 'packages' && !window.confirm('Update ttyd and tmux? The open terminals are closed.')) {
+		if(action === 'packages' && !window.confirm(texts['Update ttyd and tmux? The open terminals are closed.'])) {
 			return;
 		}
 		busy(true);
 		ask(action).then(function(reply) {
 			if(action === 'upgrade' || action === 'packages') {
-				say('Starting...');
+				say(texts['Starting...']);
 				follow(0);
 			} else if(action === 'close') {
 				$('#webterminal_open').text(reply.open);
 				busy(false);
 			} else {
-				say('Web Terminal is being removed, the web server restarts. In a few seconds the start page opens.');
+				say(texts['Web Terminal is being removed, the web server restarts. In a few seconds the start page opens.']);
 				setTimeout(function() { window.location.href = 'index.php'; },20000);
 			}
 		}).catch(failed);

@@ -1,0 +1,208 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "New terminal"
+msgstr "Ouvrir un terminal"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Previous"
+msgstr "Occurrence précédente"
+
+msgid "Next"
+msgstr "Occurrence suivante"
+
+msgid "Minimize"
+msgstr "Réduire"
+
+msgid "Maximize"
+msgstr "Agrandir"
+
+msgid "Restore"
+msgstr "Revenir à la taille initiale"
+
+msgid "Floating window"
+msgstr "Détacher dans une fenêtre"
+
+msgid "Dock window"
+msgstr "Fixer en bas de page"
+
+msgid "Full screen"
+msgstr "Passer en plein écran"
+
+msgid "Exit full screen"
+msgstr "Quitter le plein écran"
+
+msgid "Stop"
+msgstr "Interrompre"
+
+msgid "Copy"
+msgstr "Copier"
+
+msgid "Download as text"
+msgstr "Enregistrer dans un fichier texte"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Close the terminal? Anything still running in it will be stopped."
+msgstr "Fermer ce terminal ? Tout ce qui y tourne encore sera interrompu."
+
+msgid "Unable to open the terminal."
+msgstr "Le terminal n’a pas pu s’ouvrir."
+
+msgid "Keyboard shortcut to open or minimize the terminal."
+msgstr "Raccourci pour afficher ou masquer le terminal."
+
+msgid "Click here, then press the keys you want. Esc keeps the current shortcut, Del removes it."
+msgstr "Cliquez ici, puis composez la combinaison de votre choix. Échap garde l’actuelle, Suppr l’efface."
+
+msgid "Press the new shortcut"
+msgstr "Composez le nouveau raccourci"
+
+msgid "No shortcut"
+msgstr "Aucun"
+
+msgid "Keyboard shortcut"
+msgstr "Raccourci clavier"
+
+msgid "Terminal settings"
+msgstr "Préférences du terminal"
+
+msgid "Font"
+msgstr "Police de caractères"
+
+msgid "Font of this device"
+msgstr "Celle de votre appareil"
+
+msgid "Font size"
+msgstr "Taille du texte"
+
+msgid "Reset to default size"
+msgstr "Revenir à la taille par défaut"
+
+msgid "You can also hold Ctrl and scroll to change it."
+msgstr "Astuce : maintenez Ctrl et faites tourner la molette."
+
+msgid "Theme"
+msgstr "Apparence"
+
+msgid "Match system"
+msgstr "Suivre le système"
+
+msgid "Light"
+msgstr "Clair"
+
+msgid "Dark"
+msgstr "Sombre"
+
+msgid "Colors"
+msgstr "Jeu de couleurs"
+
+msgid "Read only"
+msgstr "Lecture seule"
+
+msgid "The terminal ignores anything you type or paste. This helps prevent accidents; it is not a security feature."
+msgstr "Le terminal ne tient compte ni de la saisie ni du collage. De quoi éviter les fausses manœuvres, sans pour autant constituer une protection."
+
+msgid "Ctrl"
+msgstr "Ctrl"
+
+msgid "Shift"
+msgstr "Maj"
+
+msgid "There are already too many terminals open."
+msgstr "Vous avez atteint le nombre maximal de terminaux ouverts."
+
+msgid "Maintenance"
+msgstr "Maintenance"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "Status"
+msgstr "État"
+
+msgid "Open terminals"
+msgstr "Terminaux ouverts"
+
+msgid "Update"
+msgstr "Mettre à jour"
+
+msgid "Uninstall"
+msgstr "Désinstaller"
+
+msgid "Update packages"
+msgstr "Actualiser les programmes"
+
+msgid "All is well"
+msgstr "Tout est en ordre"
+
+msgid "Checking..."
+msgstr "Vérification en cours…"
+
+msgid "Refresh"
+msgstr "Actualiser"
+
+msgid "Close all terminals"
+msgstr "Fermer tous les terminaux"
+
+msgid "Gets the newest version from GitHub. The open terminals stay open."
+msgstr "Télécharge la dernière version depuis GitHub, sans fermer vos terminaux."
+
+msgid "Closes the terminals, removes the menu, the floating window, the start task and the line of the web server, and restarts the web server."
+msgstr "Ferme les terminaux et retire tout ce que l’extension avait ajouté : le menu, la fenêtre flottante, la tâche de démarrage et sa ligne dans la configuration du serveur web, qui redémarre ensuite."
+
+msgid "It closes the open terminals and whatever runs in them. The WebGUI does not restart. If the new programs do not start, the previous ones come back."
+msgstr "Vos terminaux seront fermés, avec ce qu’ils exécutent, mais la WebGUI ne redémarre pas. Et si les nouveaux programmes refusent de démarrer, les précédents sont rétablis."
+
+msgid "The button is only active when FreeBSD has a newer version."
+msgstr "Le bouton ne s’active que lorsque FreeBSD propose une version plus récente."
+
+msgid "Gets the newest ttyd, tmux and their libraries from FreeBSD: the programs which run the terminal, not the extension."
+msgstr "Récupère auprès de FreeBSD les dernières versions de ttyd, de tmux et de leurs bibliothèques : ce sont les programmes qui font tourner le terminal, l’extension elle-même ne change pas."
+
+msgid "Also delete the folder of the extension"
+msgstr "Effacer également le dossier de l’extension"
+
+msgid "The terminal is only for administrators. If you are one, run webterminal-init install again."
+msgstr "Le terminal est réservé aux administrateurs. Si c’est votre cas, relancez webterminal-init install."
+
+msgid "Starting..."
+msgstr "Lancement…"
+
+msgid "No answer from the server, load the page again."
+msgstr "Le serveur ne répond pas. Rechargez la page."
+
+msgid "Unknown"
+msgstr "Inconnue"
+
+msgid "%s, comes with XigmaNAS and is updated with it"
+msgstr "%s, fournie avec XigmaNAS : elle évolue avec le système"
+
+msgid "%s, could not ask FreeBSD for the newest one"
+msgstr "%s ; impossible de demander à FreeBSD s’il en existe une plus récente"
+
+msgid "%s, up to date"
+msgstr "%s, rien de plus récent"
+
+msgid "%s, FreeBSD offers %s: use Update packages"
+msgstr "%s ; FreeBSD propose la %s. Utilisez « Actualiser les programmes »."
+
+msgid "Uninstall Web Terminal?"
+msgstr "Voulez-vous vraiment désinstaller Web Terminal ?"
+
+msgid "Update ttyd and tmux? The open terminals are closed."
+msgstr "Mettre à jour ttyd et tmux ? Vos terminaux ouverts seront fermés."
+
+msgid "Web Terminal is being removed, the web server restarts. In a few seconds the start page opens."
+msgstr "Désinstallation de Web Terminal et redémarrage du serveur web. Vous serez redirigé vers l’accueil dans quelques secondes."
