@@ -15,7 +15,7 @@ _self=$(realpath "$0")
 _tmux=/usr/local/bin/webterminal-tmux
 # seconds without connection, seconds without any input or output
 _timeout_connect=30
-_timeout_idle=86400
+_timeout_idle=900
 
 webterminal_shell()
 {
@@ -58,6 +58,23 @@ webterminal_login()
 webterminal_tmux()
 {
 	"${_tmux}" -u -S "${_dir}/tmux" -f "${_dir}/tmux.conf" "$@"
+}
+
+# True if nothing runs in the terminal: what is in the foreground is a shell, and it has not started anything.
+# The name is not enough, a script is a "sh" too.
+webterminal_waits()
+{
+	_tty=$(webterminal_tmux display-message -p '#{pane_tty}' 2> /dev/null)
+	_found=""
+	for _process in $(ps -t "${_tty#/dev/}" -o pid= -o stat= -o comm= 2> /dev/null | awk '$2 ~ /\+/ { print $1 ":" $3 }'); do
+		case "${_process#*:}" in
+			sh|csh|tcsh|bash|zsh|ksh|fish|-sh|-csh|-tcsh|-bash|-zsh|login|su) ;;
+			*) return 1 ;;
+		esac
+		pgrep -P "${_process%%:*}" > /dev/null && return 1
+		_found=yes
+	done
+	[ -n "${_found}" ]
 }
 
 webterminal_run()
@@ -119,11 +136,14 @@ webterminal_run()
 		[ $((_seconds % 60)) -eq 0 ] || continue
 		# last input or output
 		_last=$(webterminal_tmux list-windows -F '#{session_activity} #{window_activity}' 2> /dev/null | tr ' ' '\n' | sort -n | tail -n 1)
-		if [ -n "${_last}" ] && [ $(($(date +%s) - _last)) -ge ${_timeout_idle} ]; then
+		# chosen in the maintenance tab, in seconds, 0 is never
+		_idle=$(cat "${_self%/*}/idle" 2> /dev/null)
+		case "${_idle}" in
+			''|*[!0-9]*) _idle=${_timeout_idle} ;;
+		esac
+		if [ "${_idle}" -gt 0 ] && [ -n "${_last}" ] && [ $(($(date +%s) - _last)) -ge "${_idle}" ]; then
 			# only a shell which waits is idle, not a long installation which writes nothing
-			case "$(webterminal_tmux display-message -p '#{pane_current_command}' 2> /dev/null)" in
-				''|sh|csh|tcsh|bash|zsh|ksh|fish|login|su) break ;;
-			esac
+			webterminal_waits && break
 		fi
 		# the session of the WebGUI does not expire while the terminal is shown
 		if [ -n "$(webterminal_tmux list-clients 2> /dev/null)" ]; then

@@ -225,8 +225,35 @@ msgstr "Ctrl+W cierra la pestaña del navegador, así que no puede llegar a la t
 msgid "Terminals keep running when you close the page or log out: log in again to return to them."
 msgstr "Las terminales siguen funcionando aunque cierres la página o la sesión: vuelve a entrar y las recuperas."
 
-msgid "A terminal which waits for a command is closed after 24 hours without use, a running command is never stopped."
-msgstr "Una terminal que solo espera órdenes se cierra tras 24 horas sin uso; un comando en marcha nunca se interrumpe."
-
 msgid "To end them, use Close all terminals. A restart of the server ends them too."
 msgstr "Para terminarlas, usa «Cerrar todas las terminales». Al reiniciar el servidor también se cierran."
+
+msgid "Idle timeout"
+msgstr "Cierre por inactividad"
+
+msgid "15 minutes"
+msgstr "15 minutos"
+
+msgid "30 minutes"
+msgstr "30 minutos"
+
+msgid "1 hour"
+msgstr "1 hora"
+
+msgid "4 hours"
+msgstr "4 horas"
+
+msgid "8 hours"
+msgstr "8 horas"
+
+msgid "24 hours"
+msgstr "24 horas"
+
+msgid "Never"
+msgstr "Nunca"
+
+msgid "Saved"
+msgstr "Guardado"
+
+msgid "A terminal which waits for a command is closed after this time without use, a running command is never stopped."
+msgstr "Una terminal que solo espera órdenes se cierra al pasar este tiempo sin uso; un comando en marcha nunca se interrumpe."

@@ -61,7 +61,7 @@ function t(string $text): string {
  *	The shell runs in tmux: it goes on when the page is loaded again, and the browser connects to
  *	it again. The terminal belongs to the user, not to the login: after logging in again the user gets it
  *	back. The script webterminal-run disconnects the browsers when the user logs out, and ends the
- *	terminal when the user closes it or when its shell has waited for a command for 24 hours.
+ *	terminal when the user closes it or when its shell has waited too long for a command, see IDLE.
  */
 class WebTerminal {
 	public const DIRECTORY = '/var/run/webterminal-ext';
@@ -69,6 +69,8 @@ class WebTerminal {
 	public const KEEPER = '/usr/local/bin/webterminal-tmux';
 //	the same number as in webterminal-run and webterminal-init
 	public const SLOTS = 16;
+//	seconds without use after which a waiting shell is closed, 0 is never. The first is the default, as in webterminal-run.
+	public const IDLE = [900,1800,3600,14400,28800,86400,0];
 //	files in the directory of a terminal
 	private const JAIL_FILE = '/jail';
 	private const SOCKET_FILE = '/ttyd.sock';
@@ -151,6 +153,26 @@ class WebTerminal {
 	public static function running(): int {
 		clearstatcache();
 		return count(array_filter(glob(self::DIRECTORY . '/[0-9]*') ?: [],fn(string $directory) : bool => file_exists($directory . self::SOCKET_FILE) && !file_exists($directory . '/stop')));
+	}
+
+	private static function idle_file(): string {
+		return dirname(__DIR__) . '/idle';
+	}
+
+	/**
+	 *	@return int The chosen seconds, one of IDLE.
+	 */
+	public static function idle(): int {
+		$seconds = trim((string)@file_get_contents(self::idle_file()));
+		return ctype_digit($seconds) && in_array((int)$seconds,self::IDLE,true) ? (int)$seconds : self::IDLE[0];
+	}
+
+	/**
+	 *	@param mixed $seconds One of IDLE, the open terminals follow within a minute.
+	 *	@return bool False if it is not one of them or cannot be written.
+	 */
+	public static function set_idle(mixed $seconds): bool {
+		return is_string($seconds) && ctype_digit($seconds) && in_array((int)$seconds,self::IDLE,true) && @file_put_contents(self::idle_file(),$seconds . "\n") !== false;
 	}
 
 	/**

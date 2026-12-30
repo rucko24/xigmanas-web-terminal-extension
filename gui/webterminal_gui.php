@@ -36,6 +36,10 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 			@unlink($upgrade . '/package.tar.gz');
 			$detach($_POST['maintenance'] === 'upgrade' ? 'upgrade' : 'update');
 		endif;
+	elseif($_POST['maintenance'] === 'idle'):
+		if(!WebTerminal::set_idle($_POST['idle'] ?? null)):
+			http_response_code(409);
+		endif;
 	elseif($_POST['maintenance'] === 'count'):
 		$reply = ['open' => WebTerminal::running()];
 	elseif($_POST['maintenance'] === 'versions'):
@@ -120,6 +124,15 @@ exec(escapeshellarg($script) . ' check',$problems);
 $h = fn(string $text) : string => htmlspecialchars($text,ENT_QUOTES);
 $ttyd = (string)@readlink('/usr/local/bin/webterminal-ttyd');
 $open = WebTerminal::running();
+$durations = [
+	900 => t('15 minutes'),
+	1800 => t('30 minutes'),
+	3600 => t('1 hour'),
+	14400 => t('4 hours'),
+	28800 => t('8 hours'),
+	86400 => t('24 hours'),
+	0 => t('Never')
+];
 //	texts which the script of the maintenance tab writes
 $messages = [
 	'Starting...',
@@ -207,6 +220,16 @@ $messages = [
 					<button type="submit" class="formbtn" data-webterminal-action="refresh"><?=$h(t('Refresh'));?></button>
 				</td></tr>
 				<tr><td class="celltag"><?=$h(t('Open terminals'));?></td><td class="celldata" id="webterminal_open"><?=$open;?></td></tr>
+				<tr><td class="celltag"><?=$h(t('Idle timeout'));?></td><td class="celldata">
+					<select name="idle" id="webterminal_idle" class="formfld">
+<?php foreach(WebTerminal::IDLE as $seconds):?>
+						<option value="<?=$seconds;?>"<?=$seconds === WebTerminal::idle() ? ' selected="selected"' : '';?>><?=$h($durations[$seconds]);?></option>
+<?php endforeach;?>
+					</select> <span id="webterminal_idle_saved" hidden="hidden"><?=$h(t('Saved'));?></span><br>
+					<?=$h(t('A terminal which waits for a command is closed after this time without use, a running command is never stopped.'));?>
+					<?=$h(t('Terminals keep running when you close the page or log out: log in again to return to them.'));?>
+					<?=$h(t('To end them, use Close all terminals. A restart of the server ends them too.'));?>
+				</td></tr>
 				<tr><td class="celltag"><?=$h(t('Update'));?></td><td class="celldata">
 					<?=$h(t('Gets the newest version from GitHub. The open terminals stay open.'));?>
 					<pre id="webterminal_progress" hidden="hidden"></pre>
@@ -217,11 +240,6 @@ $messages = [
 			<colgroup><col class="area_data_settings_col_tag"><col class="area_data_settings_col_data"></colgroup>
 			<thead><?php html_titleline2(t('Uninstall'),2);?></thead>
 			<tbody>
-				<tr><td class="celltag"><?=$h(t('Open terminals'));?></td><td class="celldata">
-					<?=$h(t('Terminals keep running when you close the page or log out: log in again to return to them.'));?>
-					<?=$h(t('A terminal which waits for a command is closed after 24 hours without use, a running command is never stopped.'));?>
-					<?=$h(t('To end them, use Close all terminals. A restart of the server ends them too.'));?>
-				</td></tr>
 				<tr><td class="celltag"><?=$h(t('Uninstall'));?></td><td class="celldata">
 					<?=$h(t('Closes the terminals, removes the menu, the floating window, the start task and the line of the web server, and restarts the web server.'));?><br>
 					<label><input type="checkbox" name="delete_folder" value="yes"> <?=$h(t('Also delete the folder of the extension'));?></label>
@@ -365,6 +383,13 @@ $(function() {
 	setInterval(count,3000);
 	$('[data-webterminal-tab]').on('click',count);
 	$(document).on('visibilitychange',count);
+
+	$('#webterminal_idle').on('change',function() {
+		var saved = $('#webterminal_idle_saved').prop('hidden',true);
+		ask('idle').then(function() {
+			saved.prop('hidden',false);
+		}).catch(failed);
+	});
 
 	$('[data-webterminal-action]').on('click',function(event) {
 		event.preventDefault();

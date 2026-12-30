@@ -304,7 +304,7 @@ delete_folder() {
 	for _entry in "${DIR}"/* "${DIR}"/.[!.]*; do
 		[ -e "${_entry}" ] || continue
 		case "${_entry##*/}" in
-			.gitignore|.git|sonar-project.properties|xigmanas-webterminal.iml|locale-webterminal|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|packages|lighttpd.conf|dist|dist.new|dist.old|download|gui|tests) ;;
+			.gitignore|.git|sonar-project.properties|xigmanas-webterminal.iml|locale-webterminal|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|packages|lighttpd.conf|dist|dist.new|dist.old|download|gui|tests|idle) ;;
 			*)
 				echo "webterminal-init: ${DIR} has other files (${_entry##*/}), it was not deleted" >&2
 				logger -t webterminal "${DIR} has other files, it was not deleted"

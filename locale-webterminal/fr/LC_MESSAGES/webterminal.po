@@ -225,8 +225,35 @@ msgstr "Ctrl+W ferme l’onglet du navigateur : le terminal ne la reçoit pas. P
 msgid "Terminals keep running when you close the page or log out: log in again to return to them."
 msgstr "Les terminaux continuent de tourner quand vous fermez la page ou votre session : reconnectez-vous pour les retrouver."
 
-msgid "A terminal which waits for a command is closed after 24 hours without use, a running command is never stopped."
-msgstr "Un terminal resté à l’invite est fermé après 24 heures d’inactivité ; une commande en cours n’est jamais interrompue."
-
 msgid "To end them, use Close all terminals. A restart of the server ends them too."
 msgstr "Pour y mettre fin, utilisez « Fermer tous les terminaux ». Un redémarrage du serveur les ferme aussi."
+
+msgid "Idle timeout"
+msgstr "Délai d’inactivité"
+
+msgid "15 minutes"
+msgstr "15 minutes"
+
+msgid "30 minutes"
+msgstr "30 minutes"
+
+msgid "1 hour"
+msgstr "1 heure"
+
+msgid "4 hours"
+msgstr "4 heures"
+
+msgid "8 hours"
+msgstr "8 heures"
+
+msgid "24 hours"
+msgstr "24 heures"
+
+msgid "Never"
+msgstr "Jamais"
+
+msgid "Saved"
+msgstr "Enregistré"
+
+msgid "A terminal which waits for a command is closed after this time without use, a running command is never stopped."
+msgstr "Un terminal resté à l’invite est fermé une fois ce délai d’inactivité écoulé ; une commande en cours n’est jamais interrompue."

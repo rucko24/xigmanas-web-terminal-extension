@@ -6,3 +6,4 @@ tests/.phpunit.cache/
 /.idea/
 packages
 *.iml
+/idle
