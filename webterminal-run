@@ -40,7 +40,7 @@ webterminal_shell()
 			echo
 			_rows=$((_rows - 1))
 		done
-		exec "${_tmux}" -u -S "${_dir}/tmux" attach-session -d
+		exec "${_tmux}" -u -S "${_dir}/tmux" attach-session
 	fi
 	exec "${_tmux}" -u -S "${_dir}/tmux" -f "${_dir}/tmux.conf" new-session "/bin/sh ${_self} login ${_dir##*/}"
 }
@@ -90,7 +90,7 @@ webterminal_run()
 	# no -O: it refuses HTTPS on port 80, HTTP on port 443, IPv6 addresses and proxies. The path has a
 	# secret and each connection needs a token which can be used once.
 	/usr/local/bin/webterminal-ttyd -i "${_dir}/ttyd.sock" -p 0 -b "/webterminal-ext/$1/$(cat "${_dir}/secret")" \
-		-a -W -m 2 -d 1 -t disableReconnect=true -t disableResizeOverlay=true -t disableLeaveAlert=true \
+		-a -W -m 8 -d 1 -t disableReconnect=true -t disableResizeOverlay=true -t disableLeaveAlert=true \
 		/bin/sh "${_self}" shell "$1" &
 	_ttyd=$!
 	_seconds=0
@@ -114,7 +114,10 @@ webterminal_run()
 		# last input or output
 		_last=$(webterminal_tmux list-windows -F '#{session_activity} #{window_activity}' 2> /dev/null | tr ' ' '\n' | sort -n | tail -n 1)
 		if [ -n "${_last}" ] && [ $(($(date +%s) - _last)) -ge ${_timeout_idle} ]; then
-			break
+			# only a shell which waits is idle, not a long installation which writes nothing
+			case "$(webterminal_tmux display-message -p '#{pane_current_command}' 2> /dev/null)" in
+				''|sh|csh|tcsh|bash|zsh|ksh|fish|login|su) break ;;
+			esac
 		fi
 		# the session of the WebGUI does not expire while the terminal is shown
 		if [ -n "$(webterminal_tmux list-clients 2> /dev/null)" ]; then
