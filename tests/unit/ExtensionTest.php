@@ -103,3 +103,11 @@ test('an update installs a newer version and never an older one',function() use 
 		shell_exec('rm -rf ' . escapeshellarg($base));
 	endforeach;
 });
+
+test('the buttons of the maintenance tab have the look of XigmaNAS',function() use ($read) {
+//	gui.css only styles submit and reset buttons
+	$page = $read('gui/webterminal_gui.php');
+	expect($page)->not->toContain('<button type="button" class="formbtn"')
+		->and(substr_count($page,'<button type="submit" class="formbtn" data-webterminal-action='))->toBe(3)
+		->and($page)->toContain('event.preventDefault();');
+});

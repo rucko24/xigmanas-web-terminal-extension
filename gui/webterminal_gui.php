@@ -35,6 +35,14 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 			@unlink($upgrade . '/package.tar.gz');
 			$detach('upgrade');
 		endif;
+	elseif($_POST['maintenance'] === 'versions'):
+		exec(escapeshellarg($script) . ' versions',$lines);
+		foreach($lines as $line):
+			$part = explode(' ',$line);
+			if(count($part) === 4):
+				$reply[$part[0]] = ['from' => $part[1],'used' => $part[2],'offered' => $part[3]];
+			endif;
+		endforeach;
 	elseif($_POST['maintenance'] === 'status'):
 		clearstatcache();
 		$reply = [
@@ -147,7 +155,8 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 				<tr><td class="celltag">Version</td><td class="celldata"><?=$h($version);?></td></tr>
 				<tr><td class="celltag">Folder</td><td class="celldata"><?=$h(dirname(__DIR__));?></td></tr>
 				<tr><td class="celltag">Status</td><td class="celldata"><?=$problems === [] ? 'All is well' : $h(implode(' ',$problems));?></td></tr>
-				<tr><td class="celltag">ttyd</td><td class="celldata"><?=$h($ttyd === '' ? '-' : $ttyd);?></td></tr>
+				<tr><td class="celltag">ttyd</td><td class="celldata"><span data-webterminal-version="ttyd">Checking...</span><br><?=$h($ttyd === '' ? '-' : $ttyd);?></td></tr>
+				<tr><td class="celltag">tmux</td><td class="celldata"><span data-webterminal-version="tmux">Checking...</span></td></tr>
 				<tr><td class="celltag">Open terminals</td><td class="celldata" id="webterminal_open"><?=$open;?></td></tr>
 				<tr><td class="celltag">Update</td><td class="celldata">
 					Gets the newest version from GitHub. The open terminals stay open.
@@ -166,9 +175,9 @@ $open = count(glob(WebTerminal::DIRECTORY . '/[0-9]*') ?: []);
 			</tbody>
 		</table>
 		<div id="submit">
-			<button type="button" class="formbtn" data-webterminal-action="upgrade">Update</button>
-			<button type="button" class="formbtn" data-webterminal-action="close">Close all terminals</button>
-			<button type="button" class="formbtn" data-webterminal-action="uninstall">Uninstall</button>
+			<button type="submit" class="formbtn" data-webterminal-action="upgrade">Update</button>
+			<button type="submit" class="formbtn" data-webterminal-action="close">Close all terminals</button>
+			<button type="submit" class="formbtn" data-webterminal-action="uninstall">Uninstall</button>
 		</div>
 <?php include_once 'formend.inc';?>
 	</form>
@@ -238,7 +247,39 @@ $(function() {
 			});
 		},1000);
 	};
-	$('[data-webterminal-action]').on('click',function() {
+//	versions of ttyd and tmux, asked when the tab is opened: pkg can take a moment
+	var describe = function(version) {
+		if(!version || version.used === '-') {
+			return 'Unknown';
+		}
+		var text = version.used;
+		if(version.from === 'system') {
+			return text + ', comes with XigmaNAS and is updated with it';
+		}
+		if(version.offered === '-') {
+			return text + ', could not ask FreeBSD for the newest one';
+		}
+		return version.offered === version.used ? text + ', up to date' : text + ', FreeBSD offers ' + version.offered + ': run the install command of the README';
+	};
+	var asked = false;
+	var versions = function() {
+		if(asked || $('#webterminal_tab_maintenance').prop('hidden')) {
+			return;
+		}
+		asked = true;
+		var write = function(reply) {
+			$('[data-webterminal-version]').each(function() {
+				$(this).text(describe(reply[$(this).attr('data-webterminal-version')]));
+			});
+		};
+		ask('versions').then(write).catch(function() { write({}); });
+	};
+	$('[data-webterminal-tab]').on('click',versions);
+	versions();
+
+//	they are submit buttons to look like the others of XigmaNAS, but the form is not sent
+	$('[data-webterminal-action]').on('click',function(event) {
+		event.preventDefault();
 		var action = $(this).attr('data-webterminal-action');
 		if(action === 'uninstall' && !window.confirm('Uninstall Web Terminal?')) {
 			return;

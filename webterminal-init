@@ -3,7 +3,7 @@
 # Web Terminal extension for XigmaNAS. Everything which has to survive a reboot stays
 # in the folder of this script, /usr/local is rebuilt by "boot" (embedded systems).
 #
-# webterminal-init install | boot | update | remove [--delete-folder] | close | upgrade | check | conf | guard
+# webterminal-init install | boot | update | remove [--delete-folder] | close | upgrade | versions | check | conf | guard
 
 DIR=$(cd "$(dirname "$(realpath "$0")")" && pwd)
 ROOT=${WT_ROOT:-}
@@ -53,6 +53,8 @@ fetch_packages() {
 		tar -xf "${pkgfile}" -C "${DIST}.new" 2>/dev/null
 	done
 	[ -x "${DIST}.new/usr/local/bin/ttyd" ] && [ -x "${DIST}.new/usr/local/bin/tmux" ] || die "the packages have no ttyd and tmux"
+	# the versions of the packages, the page of the extension shows them
+	find "${DIR}/download" -name '*.pkg' | sed 's#.*/##; s#\.pkg$##; s#~[^~]*$##' > "${DIR}/packages"
 	rm -rf "${DIST}" "${DIR}/download"
 	mv "${DIST}.new" "${DIST}"
 }
@@ -171,6 +173,27 @@ close_terminals() {
 	sleep 2
 }
 
+# One line for ttyd and tmux: name, where it comes from, version in use, version which FreeBSD offers
+versions() {
+	for _name in ttyd tmux; do
+		_target=$(readlink "${BIN}/webterminal-${_name}")
+		_from=download
+		_used=""
+		case "${_target}" in
+			"${DIST}"/*) _used=$(sed -n "s/^${_name}-\([0-9][^-]*\)$/\1/p" "${DIR}/packages" 2>/dev/null) ;;
+			*) _from=system ;;
+		esac
+		if [ -z "${_used}" ]; then
+			case "${_name}" in
+				ttyd) _used=$("${BIN}/webterminal-ttyd" --version 2>/dev/null | sed -n 's/^ttyd version \([0-9.]*\).*/\1/p') ;;
+				tmux) _used=$("${BIN}/webterminal-tmux" -V 2>/dev/null | sed -n 's/^tmux //p') ;;
+			esac
+		fi
+		_offered=$(env ASSUME_ALWAYS_YES=yes pkg rquery '%v' "${_name}" 2>/dev/null | head -n 1)
+		echo "${_name} ${_from} ${_used:--} ${_offered:--}"
+	done
+}
+
 step() {
 	echo "$1" >> "${UPGRADE}/log"
 }
@@ -236,7 +259,7 @@ delete_folder() {
 	for _entry in "${DIR}"/* "${DIR}"/.[!.]*; do
 		[ -e "${_entry}" ] || continue
 		case "${_entry##*/}" in
-			.gitignore|.git|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|lighttpd.conf|dist|download|gui|tests) ;;
+			.gitignore|.git|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|packages|lighttpd.conf|dist|download|gui|tests) ;;
 			*)
 				echo "webterminal-init: ${DIR} has other files (${_entry##*/}), it was not deleted" >&2
 				logger -t webterminal "${DIR} has other files, it was not deleted"
@@ -286,9 +309,10 @@ case "$1" in
 		;;
 	close) close_terminals ;;
 	upgrade) upgrade ;;
+	versions) versions ;;
 	refresh) link_files; floating_on; settings add ;;
 	check) check ;;
 	conf) lighttpd_conf ;;
 	guard) guard ;;
-	*) die "usage: webterminal-init install|boot|update|remove [--delete-folder]|close|upgrade|check|conf|guard" ;;
+	*) die "usage: webterminal-init install|boot|update|remove [--delete-folder]|close|upgrade|versions|check|conf|guard" ;;
 esac
