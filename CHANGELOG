@@ -3,6 +3,7 @@
 ==========================
 Version    Description
 
+1.2.4......Fix Uninstall with "delete the folder" in an installation from GitHub, by rucko24.
 1.2.3......Refresh button in the Maintenance tab, the terminal takes the height of the window, by rucko24.
 1.2.2......Closing the last terminal of the page of the extension opens a new one, the number of open terminals is refreshed, by rucko24.
 1.2.1......The Maintenance tab shows the versions of ttyd and tmux, and the newest ones of FreeBSD, with a button to update them, by rucko24.

@@ -128,3 +128,10 @@ test('the terminal fits the window and the versions have their own refresh',func
 	expect($page)->toContain('var(--webterminal-ext-height')
 		->and($page)->toContain('data-webterminal-action="refresh"');
 });
+
+test('everything which GitHub puts in the folder can be deleted with it',function() use ($root) {
+	preg_match('/^\s+(\.gitignore\|[^)]*)\) ;;/m',file_get_contents($root . '/webterminal-init'),$allowed);
+	$files = explode("\n",trim((string)shell_exec('git -C ' . escapeshellarg($root) . ' ls-files')));
+	$entries = array_unique(array_map(fn(string $file) : string => explode('/',$file)[0],$files));
+	expect(array_values(array_diff($entries,explode('|',$allowed[1]))))->toBe([]);
+});
