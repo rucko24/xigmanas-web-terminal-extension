@@ -156,8 +156,8 @@ msgstr "Actualizar datos"
 msgid "Close all terminals"
 msgstr "Cerrar todas las terminales"
 
-msgid "Gets the newest version from GitHub. The open terminals stay open."
-msgstr "Descarga de GitHub la versión más reciente sin cerrar las terminales que tengas abiertas."
+msgid "Gets the last release published on GitHub. An interrupted download goes on where it stopped. The open terminals stay open."
+msgstr "Descarga la última versión publicada en GitHub. Si la descarga se corta, continúa donde quedó. Las terminales abiertas no se cierran."
 
 msgid "Closes the terminals, removes the menu, the floating window, the start task and the line of the web server, and restarts the web server."
 msgstr "Cierra las terminales y retira todo lo que añadió la extensión: el menú, la ventana flotante, la tarea de arranque y su línea en el servidor web, que después se reinicia."

@@ -81,7 +81,11 @@ test('the settings panel of the page opens under its bar and can be read',functi
 
 test('an update installs a newer version and never an older one',function() use ($root) {
 	$script = file_get_contents($root . '/webterminal-init');
-	preg_match('/^step\(\) \{.*?^upgrade\(\) \{.*?^\}/ms',$script,$functions);
+	$functions = '';
+	foreach(['download','newer','step','failed','upgrade'] as $name):
+		preg_match('/^' . $name . '\(\) \{(?:[^\n]*\}$|.*?^\})/ms',$script,$function);
+		$functions .= ($function[0] ?? '') . "\n";
+	endforeach;
 	foreach(['1.0.1' => '1.0.1','0.9.0' => '1.0.0'] as $offered => $expected):
 		$base = sys_get_temp_dir() . '/wt-' . uniqid();
 		mkdir($base . '/dir/gui',0700,true);
@@ -96,8 +100,8 @@ test('an update installs a newer version and never an older one',function() use 
 		endforeach;
 		copy($base . '/package/top/webterminal-init',$base . '/dir/webterminal-init');
 		shell_exec('cd ' . escapeshellarg($base . '/package') . ' && tar -czf ../new.tar.gz top');
-		$stubs = 'fetch() { cp "$URL" "$5"; }; php() { :; }; logger() { :; }; service() { :; }; ';
-		shell_exec(sprintf('DIR=%s UPGRADE=%s URL=%s sh -c %s 2>&1',escapeshellarg($base . '/dir'),escapeshellarg($base . '/run'),escapeshellarg($base . '/new.tar.gz'),escapeshellarg($stubs . $functions[0] . "\nupgrade")));
+		$stubs = 'latest_release() { echo "$OFFERED $URL 0"; }; fetch() { cp "$6" "$5"; }; php() { :; }; logger() { :; }; service() { :; }; ';
+		shell_exec(sprintf('DIR=%s UPGRADE=%s URL=%s OFFERED=%s sh -c %s 2>&1',escapeshellarg($base . '/dir'),escapeshellarg($base . '/run'),escapeshellarg($base . '/new.tar.gz'),$offered,escapeshellarg($stubs . $functions . "upgrade")));
 		expect(trim(file_get_contents($base . '/dir/version')))->toBe($expected)
 			->and(trim(file_get_contents($base . '/run/state')))->toBe($offered === '1.0.1' ? 'done' : 'current');
 		shell_exec('rm -rf ' . escapeshellarg($base));

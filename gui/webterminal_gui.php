@@ -33,7 +33,6 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 		if(trim((string)@file_get_contents($upgrade . '/state')) !== 'running' || time() - (int)@filemtime($upgrade . '/log') > 120):
 			@unlink($upgrade . '/state');
 			@unlink($upgrade . '/log');
-			@unlink($upgrade . '/package.tar.gz');
 			$detach($_POST['maintenance'] === 'upgrade' ? 'upgrade' : 'update');
 		endif;
 	elseif($_POST['maintenance'] === 'idle'):
@@ -55,7 +54,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 		$reply['problems'] = $check;
 	elseif($_POST['maintenance'] === 'status'):
 		clearstatcache();
-		$bytes = (int)@filesize($upgrade . '/package.tar.gz');
+		$bytes = array_sum(array_map('filesize',glob($upgrade . '/package*.tar.gz') ?: []));
 		$download = dirname(__DIR__) . '/download';
 		if(is_dir($download)):
 			foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($download,FilesystemIterator::SKIP_DOTS)) as $file):
@@ -254,7 +253,7 @@ $messages = [
 			<thead><?php html_titleline2(t('Update'),2);?></thead>
 			<tbody>
 				<tr><td class="celltag"><?=$h(t('Update'));?></td><td class="celldata">
-					<?=$h(t('Gets the newest version from GitHub. The open terminals stay open.'));?>
+					<?=$h(t('Gets the last release published on GitHub. An interrupted download goes on where it stopped. The open terminals stay open.'));?>
 					<pre id="webterminal_progress" hidden="hidden"></pre>
 				</td></tr>
 				<tr><td class="celltag"><?=$h(t('Update packages'));?></td><td class="celldata">
@@ -400,7 +399,10 @@ $(function() {
 				$('#webterminal_status').text(reply.problems.length === 0 ? texts['All is well'] : reply.problems.join(' '));
 			}
 			$('[data-webterminal-version]').each(function() {
-				$(this).text(describe(reply[$(this).attr('data-webterminal-version')]));
+				var version = reply[$(this).attr('data-webterminal-version')];
+//				red: there is a newer one
+				var old = !!version && version.used !== '-' && version.offered !== '-' && version.offered !== version.used && version.from !== 'system';
+				$(this).text(describe(version)).css({ color: old ? '#c00000' : '', fontWeight: old ? 'bold' : '' });
 			});
 		};
 		return ask('versions').then(write).catch(function() { write({}); });
@@ -437,7 +439,7 @@ $(function() {
 //		only what can change is asked again, not the whole page
 		if(action === 'refresh') {
 			var button = $(this).prop('disabled',true);
-			$('[data-webterminal-version]').text(texts['Checking...']);
+			$('[data-webterminal-version]').text(texts['Checking...']).css({ color: '', fontWeight: '' });
 			$('#webterminal_status').text(texts['Checking...']);
 			asked = false;
 			count();

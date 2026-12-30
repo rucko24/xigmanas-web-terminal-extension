@@ -1,0 +1,19 @@
+# Attaches the package to each release: unlike the archives of GitHub it can be resumed.
+name: release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Attach the package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "v$(cat version)" = "$GITHUB_REF_NAME"
+          git archive --format=tar.gz --prefix=webterminal/ -o webterminal.tar.gz HEAD
+          gh release upload "$GITHUB_REF_NAME" webterminal.tar.gz --clobber

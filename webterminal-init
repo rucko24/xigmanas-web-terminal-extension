@@ -18,8 +18,7 @@ SLOTS=16
 PACKAGES="ttyd libwebsockets json-c libuv tmux libevent"
 
 # where the newest version is, and where an update tells how far it is
-URL="https://github.com/rucko24/xigmanas-webterminal/archive/refs/heads/main.tar.gz"
-VERSION_URL="https://raw.githubusercontent.com/rucko24/xigmanas-webterminal/main/version"
+API="https://api.github.com/repos/rucko24/xigmanas-webterminal/releases/latest"
 UPGRADE="${ROOT}/var/run/webterminal-ext-upgrade"
 
 die() { echo "webterminal-init: $*" >&2; exit 1; }
@@ -174,14 +173,58 @@ close_terminals() {
 	sleep 2
 }
 
+# The last published release: version, address of its package and size of it. The package attached to
+# the release can be resumed, its size is known. Without it GitHub makes one from the tag, size 0.
+latest_release() {
+	fetch -q -T 15 -o - "${API}" 2> /dev/null | php -r '
+		$release = json_decode(stream_get_contents(STDIN),true);
+		$version = ltrim((string)($release["tag_name"] ?? ""),"v");
+		if(!preg_match("/\A[0-9][0-9.]*\z/",$version)) exit(1);
+		foreach($release["assets"] ?? [] as $asset) {
+			if($asset["name"] === "webterminal.tar.gz") {
+				exit($version . " " . $asset["browser_download_url"] . " " . (int)$asset["size"] . "\n");
+			}
+		}
+		echo $version," ",$release["tarball_url"]," 0\n";'
+}
+
+# download URL SIZE FILE: an interrupted download goes on where it stopped, also the next time.
+download() {
+	_try=0
+	while [ ${_try} -lt 5 ]; do
+		_try=$((_try + 1))
+		if [ "$2" -eq 0 ]; then
+			rm -f "$3"
+			fetch -q -T 30 -o "$3" "$1" && return 0
+		else
+			_have=$(stat -f %z "$3" 2> /dev/null || echo 0)
+			[ "${_have}" -ne "$2" ] || return 0
+			[ "${_have}" -lt "$2" ] || rm -f "$3"
+			if command -v curl > /dev/null 2>&1; then
+				curl -fsL -C - --connect-timeout 30 --speed-limit 1 --speed-time 60 -o "$3" "$1"
+			else
+				fetch -q -r -T 30 -o "$3" "$1"
+			fi
+		fi
+		sleep 2
+	done
+	[ "$2" -ne 0 ] && [ "$(stat -f %z "$3" 2> /dev/null)" = "$2" ]
+}
+
+# True if version $2 is newer than $1.
+newer() {
+	[ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$2" ]
+}
+
 # The line of the extension, as those of versions(): the newest one is never older than this one.
 extension_version() {
 	_used=$(cat "${DIR}/version")
-	_offered=$(fetch -q -T 5 -o - "${VERSION_URL}" 2> /dev/null | head -n 1)
-	case "${_offered}" in
-		''|*[!0-9.]*) _offered="-" ;;
-		*) [ "$(printf '%s\n%s\n' "${_used}" "${_offered}" | sort -V | tail -n 1)" != "${_used}" ] || _offered="${_used}" ;;
-	esac
+	_offered=$(latest_release | cut -d ' ' -f 1)
+	if [ -z "${_offered}" ]; then
+		_offered="-"
+	elif ! newer "${_used}" "${_offered}"; then
+		_offered="${_used}"
+	fi
 	echo "extension github ${_used} ${_offered}"
 }
 
@@ -231,11 +274,26 @@ upgrade() {
 	: > "${UPGRADE}/log"
 	echo running > "${UPGRADE}/state"
 	[ ! -e "${DIR}/.git" ] || { failed "This folder is a git repository, update it with git."; return 1; }
-	rm -rf "${UPGRADE}/new" "${UPGRADE}/package.tar.gz"
+	_old=$(cat "${DIR}/version")
+	_release=$(latest_release)
+	[ -n "${_release}" ] || { failed "GitHub does not answer, try again later."; return 1; }
+	read -r _new _url _size <<- EOF
+		${_release}
+	EOF
+	# never go back to an older version
+	if ! newer "${_old}" "${_new}"; then
+		step "Version ${_old} is the newest one."
+		echo current > "${UPGRADE}/state"
+		return 0
+	fi
+	_package="${UPGRADE}/package-${_new}.tar.gz"
+	# the part of this version which is here is kept, other versions are not
+	find "${UPGRADE}" -name 'package*' ! -name "package-${_new}.tar.gz" -delete
+	rm -rf "${UPGRADE}/new"
 	mkdir "${UPGRADE}/new" || { failed "Cannot write in ${UPGRADE}."; return 1; }
 	step "Downloading..."
-	fetch -q -T 30 -o "${UPGRADE}/package.tar.gz" "${URL}" || { failed "The download failed, try again."; return 1; }
-	tar -xzf "${UPGRADE}/package.tar.gz" -C "${UPGRADE}/new" --strip-components 1 || { failed "The download is damaged, try again."; return 1; }
+	download "${_url}" "${_size}" "${_package}" || { failed "The download failed, try again: it goes on where it stopped."; return 1; }
+	tar -xzf "${_package}" -C "${UPGRADE}/new" --strip-components 1 || { rm -f "${_package}"; failed "The download is damaged, try again."; return 1; }
 	step "Checking..."
 	for _file in version webterminal-init webterminal-run postinit.php gui/webterminal_gui.php; do
 		[ -s "${UPGRADE}/new/${_file}" ] || { failed "The download has no ${_file}."; return 1; }
@@ -246,14 +304,7 @@ upgrade() {
 	for _file in "${UPGRADE}/new/postinit.php" "${UPGRADE}"/new/gui/*.php "${UPGRADE}"/new/gui/*.inc; do
 		php -l "${_file}" > /dev/null 2>&1 || { failed "The new pages have errors."; return 1; }
 	done
-	_old=$(cat "${DIR}/version")
-	_new=$(cat "${UPGRADE}/new/version")
-	# never go back to an older version
-	if [ "${_new}" = "${_old}" ] || [ "$(printf '%s\n%s\n' "${_old}" "${_new}" | sort -V | tail -n 1)" = "${_old}" ]; then
-		step "Version ${_old} is the newest one."
-		echo current > "${UPGRADE}/state"
-		return 0
-	fi
+	[ "$(cat "${UPGRADE}/new/version")" = "${_new}" ] || { failed "The download is not version ${_new}."; return 1; }
 	step "Installing ${_new}..."
 	_conf=$(sh "${DIR}/webterminal-init" conf)
 	rm -rf "${DIR}/gui"
@@ -263,7 +314,7 @@ upgrade() {
 		cp -p "${UPGRADE}/new/${_file}" "${DIR}/${_file}.new" && mv "${DIR}/${_file}.new" "${DIR}/${_file}"
 	done
 	sh "${DIR}/webterminal-init" refresh >> "${UPGRADE}/log" 2>&1 || { failed "The new version could not be set up."; return 1; }
-	rm -rf "${UPGRADE}/new" "${UPGRADE}/package.tar.gz"
+	rm -rf "${UPGRADE}/new" "${_package}"
 	step "Updated to ${_new}."
 	echo "done" > "${UPGRADE}/state"
 	logger -t webterminal "updated from ${_old} to ${_new}"
@@ -316,7 +367,7 @@ delete_folder() {
 	for _entry in "${DIR}"/* "${DIR}"/.[!.]*; do
 		[ -e "${_entry}" ] || continue
 		case "${_entry##*/}" in
-			.gitignore|.git|sonar-project.properties|xigmanas-webterminal.iml|locale-webterminal|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|packages|lighttpd.conf|dist|dist.new|dist.old|download|gui|tests|idle) ;;
+			.gitignore|.git|.github|sonar-project.properties|xigmanas-webterminal.iml|locale-webterminal|CHANGELOG|LICENSE|README.md|VERSION|version|postinit.php|webterminal-init|webterminal-run|libs|packages|lighttpd.conf|dist|dist.new|dist.old|download|gui|tests|idle) ;;
 			*)
 				echo "webterminal-init: ${DIR} has other files (${_entry##*/}), it was not deleted" >&2
 				logger -t webterminal "${DIR} has other files, it was not deleted"
