@@ -3,6 +3,7 @@
 ==========================
 Version    Description
 
+1.3.7......Update says why a download fails and takes the source archive of GitHub when the package cannot be downloaded, by rucko24.
 1.3.6......The new version shows at once after Update, a Note with the link to the project on GitHub, by rucko24.
 1.3.5......The repository is now xigmanas-web-terminal-extension, install and Update use the new address, by rucko24.
 1.3.4......Update gets the last published release instead of the main branch, and goes on with an interrupted download, by rucko24.

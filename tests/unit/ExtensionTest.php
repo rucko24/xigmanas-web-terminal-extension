@@ -100,7 +100,7 @@ test('an update installs a newer version and never an older one',function() use 
 		endforeach;
 		copy($base . '/package/top/webterminal-init',$base . '/dir/webterminal-init');
 		shell_exec('cd ' . escapeshellarg($base . '/package') . ' && tar -czf ../new.tar.gz top');
-		$stubs = 'latest_release() { echo "$OFFERED $URL 0"; }; fetch() { cp "$6" "$5"; }; php() { :; }; logger() { :; }; service() { :; }; ';
+		$stubs = 'latest_release() { echo "$OFFERED $URL 0"; }; curl() { return 7; }; fetch() { cp "$7" "$6"; }; php() { :; }; logger() { :; }; service() { :; }; ';
 		shell_exec(sprintf('DIR=%s UPGRADE=%s URL=%s OFFERED=%s sh -c %s 2>&1',escapeshellarg($base . '/dir'),escapeshellarg($base . '/run'),escapeshellarg($base . '/new.tar.gz'),$offered,escapeshellarg($stubs . $functions . "upgrade")));
 		expect(trim(file_get_contents($base . '/dir/version')))->toBe($expected)
 			->and(trim(file_get_contents($base . '/run/state')))->toBe($offered === '1.0.1' ? 'done' : 'current');
