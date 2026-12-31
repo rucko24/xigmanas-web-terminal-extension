@@ -280,6 +280,11 @@ $messages = [
 			<button type="submit" class="formbtn" data-webterminal-action="close"><?=$h(t('Close all terminals'));?></button>
 			<button type="submit" class="formbtn" data-webterminal-action="uninstall"><?=$h(t('Uninstall'));?></button>
 		</div>
+		<div id="remarks">
+			<div id="remark_note"><strong class="red">Note:</strong></div>
+			<div>For general information visit the following link(s):</div>
+			<div id="enumeration"><ul><li><a href="https://github.com/rucko24/xigmanas-web-terminal-extension" target="_blank" rel="noopener noreferrer">Web Terminal extension on GitHub: source code, releases and problems.</a></li></ul></div>
+		</div>
 <?php include_once 'formend.inc';?>
 	</form>
 </div>
