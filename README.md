@@ -1,6 +1,6 @@
 # Web Terminal extension for XigmaNAS
 
-Version 1.3.4. A terminal of the NAS, or of a running jail, in the browser: tabs, search, themes.
+Version 1.3.5. A terminal of the NAS, or of a running jail, in the browser: tabs, search, themes.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ Version 1.3.4. A terminal of the NAS, or of a running jail, in the browser: tabs
 3. Run this command, writing your name instead of `MYPOOL` in the three places:
 
    ```sh
-   df /mnt/MYPOOL | grep -q ' /mnt/MYPOOL$' && mkdir -p /mnt/MYPOOL/extensions/webterminal && cd /mnt/MYPOOL/extensions/webterminal && fetch -qo - https://github.com/rucko24/xigmanas-webterminal/archive/refs/heads/main.tar.gz | tar -xzf - --strip-components 1 && ./webterminal-init install || echo "Not installed: check that /mnt/MYPOOL is a pool, and the errors above."
+   df /mnt/MYPOOL | grep -q ' /mnt/MYPOOL$' && mkdir -p /mnt/MYPOOL/extensions/webterminal && cd /mnt/MYPOOL/extensions/webterminal && fetch -qo - https://github.com/rucko24/xigmanas-web-terminal-extension/archive/refs/heads/main.tar.gz | tar -xzf - --strip-components 1 && ./webterminal-init install || echo "Not installed: check that /mnt/MYPOOL is a pool, and the errors above."
    ```
 
 4. In the WebGUI, show the Extensions menu if you do not see it, in System > Advanced.

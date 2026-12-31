@@ -18,7 +18,7 @@ SLOTS=16
 PACKAGES="ttyd libwebsockets json-c libuv tmux libevent"
 
 # where the newest version is, and where an update tells how far it is
-API="https://api.github.com/repos/rucko24/xigmanas-webterminal/releases/latest"
+API="https://api.github.com/repos/rucko24/xigmanas-web-terminal-extension/releases/latest"
 UPGRADE="${ROOT}/var/run/webterminal-ext-upgrade"
 
 die() { echo "webterminal-init: $*" >&2; exit 1; }
