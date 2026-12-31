@@ -53,6 +53,10 @@ if($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['maintenance'])):
 		exec(escapeshellarg($script) . ' check',$check);
 		$reply['problems'] = $check;
 	elseif($_POST['maintenance'] === 'status'):
+//		the WebGUI keeps compiled pages for a minute: the new ones have to show at once
+		if(trim((string)@file_get_contents($upgrade . '/state')) === 'done' && function_exists('opcache_reset')):
+			opcache_reset();
+		endif;
 		clearstatcache();
 		$bytes = array_sum(array_map('filesize',glob($upgrade . '/package*.tar.gz') ?: []));
 		$download = dirname(__DIR__) . '/download';
