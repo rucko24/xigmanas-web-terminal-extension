@@ -1,3 +1,8 @@
+[![release](https://img.shields.io/github/v/release/rucko24/xigmanas-web-terminal-extension)](https://github.com/rucko24/xigmanas-web-terminal-extension/releases/latest)
+[![ci](https://github.com/rucko24/xigmanas-web-terminal-extension/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rucko24/xigmanas-web-terminal-extension/actions/workflows/ci.yml)
+
+---
+
 # Web Terminal extension for XigmaNAS
 
 Version 1.3.5. A terminal of the NAS, or of a running jail, in the browser: tabs, search, themes.
