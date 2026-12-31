@@ -1,0 +1,42 @@
+# Checks of every push and pull request, and of a tag before its release is drafted (release.yml).
+name: ci
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Syntax of PHP, of the scripts and of the JavaScript
+        run: |
+          git ls-files '*.php' '*.inc' | while read -r file; do php -l "$file" > /dev/null; done
+          for file in webterminal-init webterminal-run; do sh -n "$file"; done
+          git ls-files '*.js' | while read -r file; do node --check "$file"; done
+      - name: version has its line in CHANGELOG
+        run: |
+          grep -q "^$(cat version | sed 's/\./\\./g')\.\." CHANGELOG || { echo "::error::CHANGELOG has no line for $(cat version)"; exit 1; }
+      - name: Tests
+        working-directory: tests
+        run: |
+          composer install --no-interaction --no-progress
+          ./vendor/bin/pest --test-directory=. -c phpunit.xml
+  # lighttpd, ttyd and tmux for real, on the FreeBSD of the current XigmaNAS, in a virtual machine
+  freebsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: vmactions/freebsd-vm@v1
+        with:
+          release: '15.2'
+          usesh: true
+          copyback: false
+          run: sh tests/freebsd.sh
